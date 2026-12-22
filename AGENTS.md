@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App architecture
+- Keep the MUCOSA reservation demo in React memory, with ticket rules in `src/lib/seating.ts`; the brief explicitly requests off-system mock codes and future service integration.
+- Use Framer Motion for transitions and react-zoom-pan-pinch for the DOM seating surface, to provide accessible animation and anchored wheel/touch zoom.
