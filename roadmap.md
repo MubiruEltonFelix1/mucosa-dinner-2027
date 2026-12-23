@@ -1,5 +1,5 @@
-# MUCOSA Dinner
-- [x] Create the cinematic opening and ambient audio.
-- [x] Build ticket verification, seating selection, guest confirmation, and seat pass.
-- [x] Add the demo organizer dashboard and reset.
-- [x] Exercise booking rules, downloads, and the running app.
+# MUCOSA Dinner update
+- [x] Add photo curtain with golden reveal and touch, click, and wheel entry.
+- [x] Connect uploaded music with fade-in and play/pause controls.
+- [x] Add dated hero, ticket cards, and smooth-scroll booking CTA.
+- [x] Verify entry, media, booking, and mobile layout.

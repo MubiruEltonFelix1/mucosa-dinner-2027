@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AudioOdealBlameUDotmp3RouteImport } from './routes/audio.odeal-blame-u[.]mp3'
+import { Route as ImagesMucosa2026DotjpgRouteImport } from './routes/images.mucosa-2026[.]jpg'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AudioOdealBlameUDotmp3Route = AudioOdealBlameUDotmp3RouteImport.update({
+  id: '/audio/odeal-blame-u.mp3',
+  path: '/audio/odeal-blame-u.mp3',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImagesMucosa2026DotjpgRoute = ImagesMucosa2026DotjpgRouteImport.update({
+  id: '/images/mucosa-2026.jpg',
+  path: '/images/mucosa-2026.jpg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/audio/odeal-blame-u.mp3': typeof AudioOdealBlameUDotmp3Route
+  '/images/mucosa-2026.jpg': typeof ImagesMucosa2026DotjpgRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/audio/odeal-blame-u.mp3': typeof AudioOdealBlameUDotmp3Route
+  '/images/mucosa-2026.jpg': typeof ImagesMucosa2026DotjpgRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/audio/odeal-blame-u.mp3': typeof AudioOdealBlameUDotmp3Route
+  '/images/mucosa-2026.jpg': typeof ImagesMucosa2026DotjpgRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/audio/odeal-blame-u.mp3' | '/images/mucosa-2026.jpg'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/audio/odeal-blame-u.mp3' | '/images/mucosa-2026.jpg'
+  id: '__root__' | '/' | '/audio/odeal-blame-u.mp3' | '/images/mucosa-2026.jpg'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AudioOdealBlameUDotmp3Route: typeof AudioOdealBlameUDotmp3Route
+  ImagesMucosa2026DotjpgRoute: typeof ImagesMucosa2026DotjpgRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/audio/odeal-blame-u.mp3': {
+      id: '/audio/odeal-blame-u.mp3'
+      path: '/audio/odeal-blame-u.mp3'
+      fullPath: '/audio/odeal-blame-u.mp3'
+      preLoaderRoute: typeof AudioOdealBlameUDotmp3RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/images/mucosa-2026.jpg': {
+      id: '/images/mucosa-2026.jpg'
+      path: '/images/mucosa-2026.jpg'
+      fullPath: '/images/mucosa-2026.jpg'
+      preLoaderRoute: typeof ImagesMucosa2026DotjpgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AudioOdealBlameUDotmp3Route: AudioOdealBlameUDotmp3Route,
+  ImagesMucosa2026DotjpgRoute: ImagesMucosa2026DotjpgRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
