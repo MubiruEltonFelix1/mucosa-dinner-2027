@@ -41,7 +41,24 @@ function Dinner() {
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState('');
   const music = useRef<HTMLAudioElement | null>(null);
+  const wantsMusic = useRef(true);
+  const startingMusic = useRef(false);
   useEffect(() => { setReady(true); return () => cancelAnimationFrame(fade.current); }, []);
+  useEffect(() => {
+    void sound(true);
+    const retry = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('.audio-pill')) return;
+      if (wantsMusic.current && music.current?.paused) void sound(true);
+    };
+    document.addEventListener('pointerup', retry);
+    document.addEventListener('touchend', retry);
+    document.addEventListener('keydown', retry);
+    return () => {
+      document.removeEventListener('pointerup', retry);
+      document.removeEventListener('touchend', retry);
+      document.removeEventListener('keydown', retry);
+    };
+  }, []);
   useEffect(() => {
     if (!highlight) return;
     const previous = document.body.style.overflow;
@@ -51,11 +68,15 @@ function Dinner() {
   async function sound(on: boolean) {
     const player = music.current;
     if (!player) return;
+    wantsMusic.current = on;
+    if (on && (startingMusic.current || !player.paused)) return;
     cancelAnimationFrame(fade.current);
-    if (!on) { player.pause(); return; }
+    if (!on) { player.pause(); setAudioError(''); return; }
+    startingMusic.current = true;
     try {
       player.volume = 0;
       await player.play();
+      if (!wantsMusic.current) { player.pause(); return; }
       setAudioError('');
       const start = performance.now();
       const ramp = (now: number) => {
@@ -63,12 +84,13 @@ function Dinner() {
         if (player.volume < 0.65 && !player.paused) fade.current = requestAnimationFrame(ramp);
       };
       fade.current = requestAnimationFrame(ramp);
-    } catch { setPlaying(false); setAudioError('Tap Play to start Odeal — Blame U.'); }
+    } catch { setPlaying(false); setAudioError('Your browser paused autoplay. Sound starts automatically on your first tap or swipe.'); }
+    finally { startingMusic.current = false; }
   }
   function dismissHighlight() {
     if (entering.current) return;
     entering.current = true;
-    void sound(true);
+    if (wantsMusic.current) void sound(true);
     setHighlight(false);
   }
   function enter() {
@@ -100,7 +122,7 @@ function Dinner() {
   const splitTables = new Set(selected.map(s => s.split('-')[0])).size > 1;
   const filtered = reservations.filter(r => `${r.name} ${r.code} ${r.table}`.toLowerCase().includes(search.toLowerCase()));
   return <TooltipProvider delayDuration={100}><main className="dinner-app">
-    <audio ref={music} src="/audio/odeal-blame-u.mp3" loop preload="none" aria-hidden="true" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setAudioError('The track could not load. Please try Play again.'); }} />
+    <audio ref={music} src="/audio/odeal-blame-u.mp3" autoPlay loop preload="auto" aria-hidden="true" onPlay={() => { setPlaying(true); setAudioError(''); }} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setAudioError('The track could not load. Please try Play again.'); }} />
     <div inert={highlight}>
     <header className="topbar">
       <button className="brand" onClick={() => { setScreen('opening'); window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' }); }} aria-label="MUCOSA Dinner home"><span className="brand-mark">M<span>✦</span></span><span>MUCOSA <b>DINNER</b></span></button>
