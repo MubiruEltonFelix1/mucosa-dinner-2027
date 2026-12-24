@@ -1,5 +1,5 @@
-# MUCOSA Dinner update
-- [x] Add photo curtain with golden reveal and touch, click, and wheel entry.
-- [x] Connect uploaded music with fade-in and play/pause controls.
-- [x] Add dated hero, ticket cards, and smooth-scroll booking CTA.
-- [x] Verify entry, media, booking, and mobile layout.
+# MUCOSA Dinner upgrade
+- [x] Add tap-first music and swipe-second opening states; move player bottom-left.
+- [x] Create full-width architectural floorplan with VIP zone, aisle, occupancy arcs, and seat tooltips.
+- [x] Add contextual verify-and-hold modal and guided multi-seat booking bar.
+- [x] Test ticket rules, opening audio, map interactions, and booking on desktop and phone.

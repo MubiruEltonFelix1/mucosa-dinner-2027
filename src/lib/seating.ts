@@ -36,3 +36,10 @@ export function selectSeats(ticket: Ticket, table: number, seat: number, selecte
 export function projectedRevenue(redeemed: string[]) {
   return tickets.filter(t => redeemed.includes(t.code)).reduce((total, t) => total + (t.price ?? 0), 0);
 }
+export function verifyAndHold(code: string, redeemed: string[], table: number, seat: number, booked: Reservation[]): { ticket?: Ticket; selected: string[]; error?: string } {
+  const verified = verifyTicket(code, redeemed);
+  if (!verified.ticket) return { selected: [], error: verified.error ?? 'Check your ticket code.' };
+  const result = selectSeats(verified.ticket, table, seat, [], booked);
+  if (result.error) return { selected: [], error: table <= 2 && verified.ticket.type !== 'lecturer' ? 'This table is reserved for Lecturers & VIP guests. Pick any seat from Tables 03–10.' : result.error };
+  return { ticket: verified.ticket, selected: result.selected };
+}
