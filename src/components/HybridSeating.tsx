@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, Check, CheckCheck, Crown, LockKeyhole, Minus, Plus, RotateCcw, Sparkles, Users, Ticket as TicketIcon } from 'lucide-react';
+import { ArrowRight, Check, CheckCheck, ChevronRight, Crown, LayoutList, LockKeyhole, Map, Maximize2, Minus, Plus, RotateCcw, Sparkles, Users, Ticket as TicketIcon } from 'lucide-react';
 import { TransformComponent, TransformWrapper, useControls } from 'react-zoom-pan-pinch';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -44,6 +44,8 @@ function TicketForm({ onVerify }: { onVerify: Props['onVerify'] }) {
 }
 export function HybridSeating({ ticket, reservations, selected, error, onVerify, onChangeTicket, onPick, onPair, onClear, onClearError, onContinue }: Props) {
   const mobile = useIsMobile();
+  const [view, setView] = useState<'quick' | 'plan' | null>(null);
+  const [fullPlan, setFullPlan] = useState(false);
   const [activeTable, setActiveTable] = useState<number | null>(null);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [lastTable, setLastTable] = useState<number | null>(null);
@@ -63,24 +65,27 @@ export function HybridSeating({ ticket, reservations, selected, error, onVerify,
   const tableChosen = ticket?.type === 'table' && selectedAtTable.length === 8;
   const pairChosen = ticket?.type === 'couple' && selectedAtTable.length === 2 && areAdjacent(selectedAtTable);
   const matches = Array.from({ length: 10 }, (_, i) => i + 1).filter(n => tableAvailability(ticket, n, reservations).recommended);
-  const tableButton = (number: number) => {
+  const currentView = view ?? (mobile ? 'quick' : 'plan');
+  const planTrigger = useRef<HTMLButtonElement | null>(null);
+  const tableButton = (number: number, quick = false) => {
     const info = tableAvailability(ticket, number, reservations);
     const chosen = selected.some(key => key.startsWith(number + '-'));
-    return <button type="button" key={number} className={`hybrid-table-button ${chosen ? 'has-selection' : ''} ${ticket && !info.selectable ? 'not-eligible' : ''} ${ticket?.type === 'couple' && info.recommended ? 'pair-available' : ''} ${lastTable === number ? 'last-opened' : ''}`} onClick={event => openTable(number, event.currentTarget)} aria-label={`Table ${formatTable(number)}, ${info.free.length} seats available${ticket && !info.selectable ? ', not eligible' : ticket?.type === 'couple' && info.recommended ? ', adjacent pair available' : ''}`}>
+    return <button type="button" key={number} className={`hybrid-table-button ${quick ? 'quick-table-button' : ''} ${chosen ? 'has-selection' : ''} ${ticket && !info.selectable ? 'not-eligible' : ''} ${ticket?.type === 'couple' && info.recommended ? 'pair-available' : ''} ${lastTable === number ? 'last-opened' : ''}`} onClick={event => { if (fullPlan) { setFullPlan(false); openTable(number, planTrigger.current ?? undefined); } else openTable(number, event.currentTarget); }} aria-label={`Table ${formatTable(number)}, ${info.free.length} seats available${ticket && !info.selectable ? ', not eligible' : ticket?.type === 'couple' && info.recommended ? ', adjacent pair available' : ''}`}>
       <span className="hybrid-table-mini">
         <span className="hybrid-table-core">{number <= 2 && <Crown size={12} aria-hidden="true"/>}<b>{formatTable(number)}</b></span>
         {seats.map(seat => <span key={seat} className={`hybrid-mini-seat ${selected.includes(seatKey(number, seat)) ? 'is-selected' : info.free.includes(seat) ? 'is-free' : 'is-booked'}`} style={seatPosition(seat, 44)} aria-hidden="true"/>)}
       </span>
-      <span className="hybrid-table-meta"><i aria-hidden="true" className="hybrid-capacity"><i style={{width: `${info.free.length / 8 * 100}%`}}/></i>{info.free.length}/8{ticket?.type === 'couple' && info.recommended && <span className="pair-dot" title="Adjacent pair available"/>}</span>
+      {quick && <span className="quick-table-copy"><b>Table {formatTable(number)}</b><span>{number <= 2 ? 'Lecturer / VIP' : ticket?.type === 'couple' && info.recommended ? 'Adjacent seats available' : info.free.length === 8 ? 'Entire table available' : 'Guest table'}</span></span>}
+      <span className="hybrid-table-meta"><i aria-hidden="true" className="hybrid-capacity"><i style={{width: `${info.free.length / 8 * 100}%`}}/></i>{info.free.length}/8{ticket?.type === 'couple' && info.recommended && <span className="pair-dot" title="Adjacent pair available"/>}</span>{quick && <ChevronRight size={17} className="quick-table-arrow" aria-hidden="true"/>}
     </button>;
   };
   const hall = <div className="hybrid-floorplan">
     <div className="hybrid-stage"><span aria-hidden="true">✦</span><span>Stage &amp; high table</span><span aria-hidden="true">✦</span></div>
     <p className="hybrid-zone-label"><Crown size={12}/> Lecturer / VIP</p>
-    <div className="hybrid-vip-tables">{[1, 2].map(tableButton)}</div>
+    <div className="hybrid-vip-tables">{[1, 2].map(n => tableButton(n))}</div>
     <div className="hybrid-divider"/>
     <p className="hybrid-zone-label">Guest tables</p>
-    <div className="hybrid-guest-tables">{[3,4,5,6,7,8,9,10].map(tableButton)}</div>
+    <div className="hybrid-guest-tables">{[3,4,5,6,7,8,9,10].map(n => tableButton(n))}</div>
     <div className="hybrid-entrance"><span aria-hidden="true">↑</span> Main entrance</div>
   </div>;
   return <div className="hybrid-seating">
@@ -91,14 +96,30 @@ export function HybridSeating({ ticket, reservations, selected, error, onVerify,
     {ticket && <div className="hybrid-match" role="status">{ticket.type === 'couple' ? `${matches.length} tables have adjacent seats. Other available seats can still be selected.` : ticket.type === 'table' ? `${matches.length} complete ${matches.length === 1 ? 'table' : 'tables'} available for your group.` : ticket.type === 'lecturer' ? 'Choose an available seat at Tables 01–02.' : 'Choose one available seat at Tables 03–10.'}</div>}
     <div className="hybrid-hall-panel">
       <div className="hybrid-hall-top"><div><h2>The banquet hall</h2><p>10 tables · 80 seats</p></div><div className="hybrid-availability"><b>{80 - reservations.length}<small> / 80</small></b><span>Seats available</span><i aria-hidden="true"><i style={{width: `${(80-reservations.length)/80*100}%`}}/></i></div></div>
-      <TransformWrapper disabled={mobile} initialScale={1} minScale={1} maxScale={1.6} wheel={{ disabled: true }} panning={{ excluded: ['button'], velocityDisabled: true }} doubleClick={{ disabled: true }} centerOnInit={false} limitToBounds>
+      <div className="hybrid-view-toolbar"><div className="hybrid-view-switch" role="group" aria-label="Seating view"><button type="button" aria-pressed={currentView === 'quick'} onClick={() => setView('quick')}><LayoutList size={15}/> Quick selection</button><button type="button" aria-pressed={currentView === 'plan'} onClick={() => setView('plan')}><Map size={15}/> Floor plan</button></div><button type="button" ref={planTrigger} className="hybrid-expand" onClick={() => setFullPlan(true)} aria-label="Open full-screen floor plan"><Maximize2 size={18}/><span>Expand</span></button></div>
+      {currentView === 'quick' ? <div className="hybrid-quick-list">
+        <p className="hybrid-quick-zone"><Crown size={13}/> Lecturer / VIP</p>
+        <div className="hybrid-quick-grid">{[1,2].map(n => tableButton(n,true))}</div>
+        <p className="hybrid-quick-zone">Guest tables</p>
+        <div className="hybrid-quick-grid">{[3,4,5,6,7,8,9,10].map(n => tableButton(n,true))}</div>
+      </div> : <TransformWrapper disabled={mobile} initialScale={1} minScale={1} maxScale={1.6} wheel={{ disabled: true }} panning={{ excluded: ['button'], velocityDisabled: true }} doubleClick={{ disabled: true }} centerOnInit={false} limitToBounds>
         <div className="hybrid-map-wrapper"><TransformComponent wrapperClass="hybrid-transform-wrapper" contentClass="hybrid-transform-content">{hall}</TransformComponent></div>
         {!mobile && <ZoomControls/>}
-      </TransformWrapper>
+      </TransformWrapper>}
       <Legend ticket={ticket}/>
-      <p className="hybrid-map-hint">Tap a table to explore all eight seats.</p>
+      <p className="hybrid-map-hint">{currentView === 'quick' ? 'Choose a table to see individual seats.' : 'Tap a table to explore all eight seats, or expand to zoom and pan.'}</p>
     </div>
     {ticket && selected.length > 0 && <div className="hybrid-selection-dock"><div><b>{selectionText(selected, ticket)}</b><p>{selected.length} of {ticket.seats} selected{ticket.type === 'couple' && selected.length === 2 ? areAdjacent(selected) ? ' · Adjacent seats' : ' · Separate seats' : ''}</p></div><div className="hybrid-dock-actions"><button className="hybrid-outline" onClick={onClear}>Clear</button>{full ? <button className="gold-button" onClick={continueBooking}>Continue <ArrowRight size={16}/></button> : <button className="hybrid-outline" onClick={event => openTable(lastTable ?? Number(selected[0]!.split('-')[0]), event.currentTarget)}>Choose seat</button>}</div></div>}
+    <Dialog open={fullPlan} onOpenChange={setFullPlan}>
+      <DialogContent className="hybrid-full-plan" onCloseAutoFocus={event => { event.preventDefault(); if (activeTable === null) planTrigger.current?.focus({preventScroll:true}); }}>
+        <div className="hybrid-full-heading"><DialogTitle>The banquet hall</DialogTitle><DialogDescription>Pinch to zoom, drag to pan, or tap a table to choose seats.</DialogDescription></div>
+        <TransformWrapper initialScale={1} minScale={1} maxScale={3.5} wheel={{ step:0.15 }} panning={{ velocityDisabled:true }} doubleClick={{ mode:'zoomIn' }} centerOnInit limitToBounds>
+          <div className="hybrid-full-canvas"><TransformComponent wrapperClass="hybrid-full-wrapper" contentClass="hybrid-full-content">{hall}</TransformComponent></div>
+          <ZoomControls/>
+        </TransformWrapper>
+        <Legend ticket={ticket}/>
+      </DialogContent>
+    </Dialog>
     <Dialog open={activeTable !== null || verifyOpen} onOpenChange={value => { if (!value) close(); }}>
       <DialogContent className="hybrid-sheet" onOpenAutoFocus={event => { event.preventDefault(); document.getElementById('hybrid-sheet-title')?.focus({ preventScroll: true }); }} onCloseAutoFocus={event => { event.preventDefault(); if (!continuing.current) trigger.current?.focus({ preventScroll: true }); }}>
         <div className="hybrid-sheet-grip" aria-hidden="true"/>
