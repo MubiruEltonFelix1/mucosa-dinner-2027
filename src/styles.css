@@ -449,3 +449,29 @@ body:has([role="dialog"][data-state="open"]) .audio-pill{visibility:hidden;point
 .hybrid-seat, .hybrid-sheet-footer .gold-button { transition:border-color .15s,box-shadow .15s; }
 .hybrid-sheet-footer .gold-button:not(:disabled) { color:#21180d; }
 .hybrid-seat.is-selected, .hybrid-seat.is-selected:disabled { background:#a7d3b6; color:#162b1d; }
+
+/* A restrained, translucent invitation action with a fine gold outline. */
+.invitation-luxe .open-caption {
+  min-width:190px;
+  min-height:49px;
+  padding:0 22px;
+  gap:15px;
+  color:#eed7a5;
+  background:transparent;
+  border:1px solid #c2a26bbd;
+  box-shadow:0 0 18px #d8b6690b, inset 0 0 0 3px #d8b66908;
+  font:500 14px/1 var(--font-sans);
+  letter-spacing:.065em;
+  transition:opacity .3s,transform .3s,border-color .25s,box-shadow .25s,background .25s;
+}
+.invitation-luxe .open-caption svg { color:#d5b77d; transition:transform .25s ease; }
+.invitation-luxe .paper-envelope:not(:disabled):hover .open-caption,
+.invitation-luxe .paper-envelope:focus-visible .open-caption {
+  border-color:#f0d59d;
+  background:#e3bc7310;
+  box-shadow:0 0 22px #d8b6691c;
+}
+.invitation-luxe .paper-envelope:not(:disabled):hover .open-caption svg { transform:translateX(3px); }
+.invitation-luxe .paper-envelope:focus-visible .open-caption { outline:2px solid #f0d59d; outline-offset:4px; }
+@media (max-height:400px) { .invitation-luxe .open-caption { min-height:44px; } }
+@media(prefers-reduced-motion:reduce) { .invitation-luxe .open-caption, .invitation-luxe .open-caption svg { transition:none; } }

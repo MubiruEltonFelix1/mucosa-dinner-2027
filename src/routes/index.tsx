@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Hand, MessageCircle, ArrowRight, ArrowUpRight, Check, CheckCheck, ChevronUp, CalendarDays, Pause, Play, Crown, Download, Eye, Headphones, LockKeyhole, Minus, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Ticket as TicketIcon, Users, Volume2, VolumeX, Wine, X } from 'lucide-react';
+import { MessageCircle, ArrowRight, ArrowUpRight, Check, CheckCheck, ChevronUp, CalendarDays, Pause, Play, Crown, Download, Eye, Headphones, LockKeyhole, Minus, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Ticket as TicketIcon, Users, Volume2, VolumeX, Wine, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { HeroPhotoCarousel } from '@/components/HeroPhotoCarousel';
 import { EventDetails, ticketMessage, whatsappLink } from '@/components/EventDetails';
@@ -209,7 +209,7 @@ function EnvelopeInvitation({ ready, opening, onOpen, onOpened, reducedMotion }:
       <span className="envelope-pocket" aria-hidden="true"/>
       <motion.span className="envelope-flap" initial={false} animate={opening ? { rotateX: -165, opacity: 0.25 } : { rotateX: 0, opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 1.12, ease: [0.3, 0, 0.2, 1] }} onAnimationComplete={() => { if (opening) onOpened(); }}/>
       <span className="wax-seal"><span>M</span></span>
-      <span className="open-caption"><Hand size={18} aria-hidden="true"/> Tap to Open <ArrowRight size={16} aria-hidden="true"/></span>
+      <span className="open-caption">Tap to Open <ArrowRight size={17} strokeWidth={1.65} aria-hidden="true"/></span>
       {eventAudio && <span className="sound-note"><Volume2 size={14}/> Opens with music</span>}
     </button>
   </motion.section>;
