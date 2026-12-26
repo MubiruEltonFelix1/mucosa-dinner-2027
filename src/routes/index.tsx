@@ -1,12 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Hand, ArrowRight, ArrowUpRight, Check, CheckCheck, ChevronUp, CalendarDays, Pause, Play, Crown, Download, Eye, Headphones, LockKeyhole, Minus, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Ticket as TicketIcon, Users, Volume2, VolumeX, Wine, X } from 'lucide-react';
+import { Hand, MessageCircle, ArrowRight, ArrowUpRight, Check, CheckCheck, ChevronUp, CalendarDays, Pause, Play, Crown, Download, Eye, Headphones, LockKeyhole, Minus, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Ticket as TicketIcon, Users, Volume2, VolumeX, Wine, X } from 'lucide-react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { HeroPhotoCarousel } from '@/components/HeroPhotoCarousel';
+import { EventDetails, ticketMessage, whatsappLink } from '@/components/EventDetails';
 import { initialReservations, projectedRevenue, seatKey, selectSeats, tickets, verifyAndHold, verifyTicket, type Reservation, type Ticket } from '@/lib/seating';
 
 export const Route = createFileRoute('/')({
@@ -51,6 +52,7 @@ function Dinner() {
   const [pass, setPass] = useState<Reservation[] | null>(null);
   const [search, setSearch] = useState('');
   const [playing, setPlaying] = useState(false);
+  const [ticketContact, setTicketContact] = useState(false);
   const [audioError, setAudioError] = useState('');
   const music = useRef<HTMLAudioElement | null>(null);
   const wantsMusic = useRef(true);
@@ -141,8 +143,12 @@ function Dinner() {
         <h1 ref={hero} tabIndex={-1} className="gala-hero-title" aria-label="MUCOSA Annual Dinner 2027"><span className="title-first">MUCOSA</span><span>Annual Dinner</span><span className="hero-year">2027<span className="title-dot">.</span></span></h1></div>
       <HeroPhotoCarousel enabled={!highlight}/>
         <motion.div className="opening-action" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}><p className="opening-tagline">Claim your seat at the table.</p><p className="opening-description">Good company. Meaningful connections.<br />A night made for memories.</p>
-        <button className="gold-button enter-button" onClick={enter} disabled={!ready}>Book Your Seat <ArrowRight size={19} /></button><div className="entry-note"><TicketIcon size={14} /> Have your ticket code ready</div></motion.div>
+        <div className="hero-actions">
+          <button className="gold-button enter-button" onClick={enter} disabled={!ready}>Book Your Seat <ArrowRight size={18}/></button>
+          {whatsappLink ? <a className="ticket-contact-button" href={whatsappLink} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/> Get a Ticket</a> : <button type="button" className="ticket-contact-button" onClick={() => setTicketContact(true)} disabled={!ready}><MessageCircle size={18}/> Get a Ticket</button>}
+        </div><div className="entry-note"><TicketIcon size={14}/> Book your seat if you already have a ticket code</div></motion.div>
       </div>
+      <EventDetails/>
       <div className="hero-pricing">{[{ icon: <TicketIcon size={20}/>, title: 'Single Ticket', price: '65,000', detail: '1 Seat' }, { icon: <Users size={20}/>, title: 'Couple Ticket', price: '120,000', detail: '2 Seats' }, { icon: <Crown size={20}/>, title: 'Lecturer / VIP', price: '100,000', detail: '1 Seat • High Table / Reserved' }].map(item => <article className="hero-price-card" key={item.title}>{item.icon}<h2>{item.title}</h2><p>{item.price} <small>UGX</small></p><span>{item.detail}</span></article>)}</div>
       <div className="opening-bottom"><div className="evening-note"><Wine size={24} /><div><span>MORE THAN A DINNER</span><p>An evening that brings us together.</p></div></div><div className="feature-note"><Users size={17}/><span>10 tables. 80 stories.</span></div><div className="feature-note"><Crown size={17}/><span>A touch of distinction.</span></div><button className="preview-link" onClick={enter}>Take a look inside <ArrowUpRight size={17} /></button></div>
 
@@ -190,6 +196,13 @@ function Dinner() {
       {audioError && <span role="status">{audioError}</span>}
     </div>}
     {seatInfo && <div className="seat-info-toast" role="status">{seatInfo}<button aria-label="Dismiss seat information" onClick={() => setSeatInfo('')}><X size={14}/></button></div>}
+    <Dialog open={ticketContact} onOpenChange={setTicketContact}><DialogContent className="confirmation-modal ticket-contact-modal">
+      <div className="card-icon"><MessageCircle size={24}/></div>
+      <DialogTitle className="modal-title">Get a dinner ticket.</DialogTitle>
+      <DialogDescription>The ticket team will be available on WhatsApp. Their number is being confirmed.</DialogDescription>
+      <div className="whatsapp-preview"><div className="whatsapp-preview-header"><MessageCircle size={18}/> MUCOSA Dinner tickets <small>Preview</small></div><p>{ticketMessage}</p><span>Message preview · No message has been sent</span></div>
+      <button className="gold-button" onClick={() => setTicketContact(false)}>Back to dinner <ArrowRight size={16}/></button>
+    </DialogContent></Dialog>
     <Dialog open={!!gate} onOpenChange={open => { if (!open) { setGate(null); setError(''); } }}><DialogContent className="ticket-gate-modal confirmation-modal"><div className="card-icon"><TicketIcon size={25}/></div><div className="eyebrow">TABLE {String(gate?.table ?? 0).padStart(2,'0')} • SEAT {gate?.seat} SELECTED</div><DialogTitle className="modal-title">Claim this seat.</DialogTitle><DialogDescription>Enter your ticket code to unlock booking and hold this spot.</DialogDescription><form onSubmit={e => { e.preventDefault(); verify(); }}><label htmlFor="gate-code">Ticket code</label><input id="gate-code" placeholder="e.g. MUC-S-101" value={code} onChange={e => { setCode(e.target.value.toUpperCase()); setError(''); }} required autoComplete="off"/>{error && <motion.p key={error} className="error-message" role="alert" initial={{ x: -5 }} animate={{ x: [0, -5, 5, -3, 0] }} transition={{ duration: 0.35 }}>{error}</motion.p>}<button className="gold-button" type="submit">Verify & Hold Seat <ArrowRight size={16}/></button><p className="modal-note">Demo codes: MUC-S-101 · MUC-C-201 · MUC-L-301 · MUC-T-401</p></form></DialogContent></Dialog>
     <Dialog open={confirming} onOpenChange={setConfirming}><DialogContent className="confirmation-modal"><div className="card-icon"><Wine size={25}/></div><div className="eyebrow">MAKE IT YOURS</div><DialogTitle className="modal-title">Who’s joining the evening?</DialogTitle><DialogDescription>A name for every place card. Enter your guests’ names to confirm these seats.</DialogDescription><form onSubmit={e => { e.preventDefault(); submit(); }}><div className="guest-fields">{selected.map((key, i) => <label key={key}>GUEST {i+1} · TABLE {key.split('-')[0]}, SEAT {key.split('-')[1]}<input aria-label={`Guest ${i+1} name`} placeholder="Full guest name" value={names[key] ?? ''} required maxLength={80} onChange={e => setNames(prev => ({ ...prev, [key]: e.target.value }))}/></label>)}</div><button className="gold-button" type="submit">Reserve my {selected.length === 1 ? 'seat' : 'seats'} <Check size={17}/></button><p className="modal-note"><LockKeyhole size={12}/>Your ticket will be redeemed upon confirmation.</p></form></DialogContent></Dialog>
     <Dialog open={!!pass} onOpenChange={open => { if (!open) setPass(null); }}><DialogContent className="seat-pass-modal"><div className="celebration-stars" aria-hidden="true">✦ <span>✧</span> ✦</div><div className="eyebrow">YOUR PLACE IS RESERVED</div><DialogTitle className="modal-title">See you at the table.</DialogTitle><DialogDescription>Your digital seat pass for the MUCOSA Annual Dinner.</DialogDescription><div className="digital-pass"><span className="pass-brand">MUCOSA <b>ANNUAL DINNER</b></span><div className="pass-divider"/>{pass?.map(r => <div key={seatKey(r.table,r.seat)} className="pass-guest"><h3>{r.name}</h3><div><span>TABLE <b>{String(r.table).padStart(2,'0')}</b></span><span>SEAT <b>{String(r.seat).padStart(2,'0')}</b></span><span><CheckCheck size={24}/> RESERVED</span></div></div>)}<div className="pass-divider"/><span className="pass-code">{pass?.[0]?.code}</span><small>Keep this pass. Bring your ticket. Enjoy the evening.</small></div><div className="pass-actions"><button className="gold-button" onClick={downloadPass}><Download size={16}/>Download Pass</button><button className="outline-button" onClick={() => window.print()}>Print Pass</button></div></DialogContent></Dialog>
@@ -220,16 +233,22 @@ function HighlightScreen({ ready, onEnter, reducedMotion }: { ready: boolean; on
 }
 
 function EnvelopeInvitation({ ready, opening, onOpen, onOpened, reducedMotion }: { ready: boolean; opening: boolean; onOpen: () => void; onOpened: () => void; reducedMotion: boolean }) {
-  return <motion.section className="envelope-screen" aria-label="MUCOSA Dinner invitation" exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.8 }}>
-    <span className="invitation-micro">MUCOSA ANNUAL DINNER</span>
-    <button className={`paper-envelope ${opening ? 'is-opening' : ''}`} aria-label={eventAudio ? 'Tap to Open invitation with music' : 'Tap to Open invitation'} disabled={!ready || opening} onClick={onOpen} onTouchEnd={e => { e.preventDefault(); if (ready && !opening) onOpen(); }}>
-      <span className="envelope-inner-border"/>
-      <span className="invitation-letter"><span className="invitation-star">✦</span><span className="invitation-title">You are invited</span><span className="invitation-date">Saturday, 10th April 2027</span><span className="invitation-note">An evening of connection & celebration</span></span>
-      <motion.span className="envelope-flap" initial={false} animate={{ rotateX: opening ? -170 : 0 }} transition={{ duration: reducedMotion ? 0 : 0.9, ease: [0.3, 0, 0.2, 1] }} onAnimationComplete={() => { if (opening) onOpened(); }}/>
+  return <motion.section className="envelope-screen invitation-luxe" aria-label="MUCOSA Dinner invitation" exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.6 }}>
+    <div className="invitation-frame" aria-hidden="true"><span/><span/><span/><span/></div>
+    <div className="invitation-micro"><span className="invitation-brand-mark">M</span><span>MUCOSA ANNUAL DINNER</span></div>
+    <button className={`paper-envelope ${opening ? 'is-opening' : ''}`} aria-label={eventAudio ? 'Tap to Open invitation with music' : 'Tap to Open invitation'} disabled={!ready || opening} onClick={onOpen}>
+      <span className="envelope-inner-border" aria-hidden="true"/>
+      <motion.span className="invitation-letter" initial={false} animate={{ y: opening ? -45 : 0 }} transition={{ duration: reducedMotion ? 0 : 0.85, delay: opening && !reducedMotion ? 0.28 : 0, ease: 'easeInOut' }}>
+        <span className="invitation-star" aria-hidden="true">✦</span>
+        <span className="invitation-title">You’re invited.</span>
+        <span className="invitation-event">MUCOSA <i>Annual Dinner</i></span>
+        <span className="invitation-date">Saturday, 10 April 2027</span>
+      </motion.span>
+      <span className="envelope-pocket" aria-hidden="true"/>
+      <motion.span className="envelope-flap" initial={false} animate={opening ? { rotateX: -165, opacity: 0.25 } : { rotateX: 0, opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 1.12, ease: [0.3, 0, 0.2, 1] }} onAnimationComplete={() => { if (opening) onOpened(); }}/>
       <span className="wax-seal"><span>M</span></span>
-      <span className="open-caption"><Hand size={18} aria-hidden="true"/>Tap to Open</span>
+      <span className="open-caption"><Hand size={18} aria-hidden="true"/> Tap to Open <ArrowRight size={16} aria-hidden="true"/></span>
       {eventAudio && <span className="sound-note"><Volume2 size={14}/> Opens with music</span>}
     </button>
-    
   </motion.section>;
 }

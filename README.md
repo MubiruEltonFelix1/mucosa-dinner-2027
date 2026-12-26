@@ -20,8 +20,14 @@ The framework is TanStack Start, using the standard Nitro Vite integration.
 Use the default build command (`npm run build`) and framework output settings.
 The original event photographs are bundled in `public/media` and do not require a remote asset service.
 
-The invitation is silent until an audio source is configured. Add an authorized MP3 at `src/audio/event.mp3` and rebuild, or set `VITE_EVENT_AUDIO_URL` to your public audio path and rebuild. Opening the envelope starts playback and displays a pause control. Never commit private credentials or audio you do not have permission to distribute.
+The supplied event track is bundled at `src/audio/event.mp3`. Opening the envelope starts playback and displays a pause control. To replace it, use an authorized MP3 at that path and rebuild, or set `VITE_EVENT_AUDIO_URL` to a public audio path and rebuild. Never commit private credentials or audio you do not have permission to distribute.
 
 ## Important: demonstration only
 
 Reservations and redemption codes are stored in React memory. They are not persistent or shared across browsers, the guest list is sample data and the organizer panel is not authenticated. Do not use this system for real payments, attendee personal data, or live seat allocation until a secure backend and authentication are implemented.
+
+## Event settings
+
+The displayed event date is 10 April 2027. The countdown targets midnight in Uganda (UTC+03:00) on that date while the ceremony start time is unconfirmed. Venue and dress code are marked to be confirmed in `src/components/EventDetails.tsx`.
+
+Set `VITE_TICKET_WHATSAPP_NUMBER` to the confirmed international WhatsApp number (country code and digits, no leading plus needed) in Vercel's environment variables and rebuild. Until it is configured, Get a Ticket opens a clearly labelled message preview and sends nothing.
