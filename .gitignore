@@ -30,3 +30,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Deployment and private settings
+.vercel/
+.env
+.env.*
+!.env.example
