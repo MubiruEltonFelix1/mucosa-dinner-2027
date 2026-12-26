@@ -15,6 +15,7 @@ const formatTable = (table: number) => String(table).padStart(2, '0');
 const seatPosition = (seat: number, radius: number) => ({
   left: `${50 + radius * Math.sin((seat - 1) * Math.PI / 4)}%`,
   top: `${50 - radius * Math.cos((seat - 1) * Math.PI / 4)}%`,
+  '--chair-angle': `${(seat - 1) * 45}deg`,
 });
 const seats = Array.from({ length: 8 }, (_, index) => index + 1);
 
@@ -67,20 +68,20 @@ export function HybridSeating({ ticket, reservations, selected, error, onVerify,
     const chosen = selected.some(key => key.startsWith(number + '-'));
     return <button type="button" key={number} className={`hybrid-table-button ${chosen ? 'has-selection' : ''} ${ticket && !info.selectable ? 'not-eligible' : ''} ${ticket?.type === 'couple' && info.recommended ? 'pair-available' : ''} ${lastTable === number ? 'last-opened' : ''}`} onClick={event => openTable(number, event.currentTarget)} aria-label={`Table ${formatTable(number)}, ${info.free.length} seats available${ticket && !info.selectable ? ', not eligible' : ticket?.type === 'couple' && info.recommended ? ', adjacent pair available' : ''}`}>
       <span className="hybrid-table-mini">
-        <span className="hybrid-table-core">{number <= 2 && <Crown size={11} aria-hidden="true"/>}{formatTable(number)}</span>
+        <span className="hybrid-table-core">{number <= 2 && <Crown size={12} aria-hidden="true"/>}<b>{formatTable(number)}</b></span>
         {seats.map(seat => <span key={seat} className={`hybrid-mini-seat ${selected.includes(seatKey(number, seat)) ? 'is-selected' : info.free.includes(seat) ? 'is-free' : 'is-booked'}`} style={seatPosition(seat, 44)} aria-hidden="true"/>)}
       </span>
-      <span className="hybrid-table-meta">{info.free.length} free{ticket?.type === 'couple' && info.recommended && <span className="pair-dot" title="Adjacent pair available"/>}</span>
+      <span className="hybrid-table-meta"><i aria-hidden="true" className="hybrid-capacity"><i style={{width: `${info.free.length / 8 * 100}%`}}/></i>{info.free.length}/8{ticket?.type === 'couple' && info.recommended && <span className="pair-dot" title="Adjacent pair available"/>}</span>
     </button>;
   };
   const hall = <div className="hybrid-floorplan">
-    <div className="hybrid-stage"><Sparkles size={14}/> STAGE &amp; HIGH TABLE <Sparkles size={14}/></div>
-    <p className="hybrid-zone-label">VIP &amp; LECTURER</p>
+    <div className="hybrid-stage"><span aria-hidden="true">✦</span><span>Stage &amp; high table</span><span aria-hidden="true">✦</span></div>
+    <p className="hybrid-zone-label"><Crown size={12}/> Lecturer / VIP</p>
     <div className="hybrid-vip-tables">{[1, 2].map(tableButton)}</div>
     <div className="hybrid-divider"/>
-    <p className="hybrid-zone-label">GUEST TABLES</p>
+    <p className="hybrid-zone-label">Guest tables</p>
     <div className="hybrid-guest-tables">{[3,4,5,6,7,8,9,10].map(tableButton)}</div>
-    <div className="hybrid-entrance">↑ MAIN ENTRANCE</div>
+    <div className="hybrid-entrance"><span aria-hidden="true">↑</span> Main entrance</div>
   </div>;
   return <div className="hybrid-seating">
     <div className="hybrid-ticket-panel">
@@ -89,7 +90,7 @@ export function HybridSeating({ ticket, reservations, selected, error, onVerify,
     </div>
     {ticket && <div className="hybrid-match" role="status">{ticket.type === 'couple' ? `${matches.length} tables have adjacent seats. Other available seats can still be selected.` : ticket.type === 'table' ? `${matches.length} complete ${matches.length === 1 ? 'table' : 'tables'} available for your group.` : ticket.type === 'lecturer' ? 'Choose an available seat at Tables 01–02.' : 'Choose one available seat at Tables 03–10.'}</div>}
     <div className="hybrid-hall-panel">
-      <div className="hybrid-hall-top"><span><Sparkles size={15}/> THE BANQUET HALL</span><span>{80 - reservations.length} seats available</span></div>
+      <div className="hybrid-hall-top"><div><h2>The banquet hall</h2><p>10 tables · 80 seats</p></div><div className="hybrid-availability"><b>{80 - reservations.length}<small> / 80</small></b><span>Seats available</span><i aria-hidden="true"><i style={{width: `${(80-reservations.length)/80*100}%`}}/></i></div></div>
       <TransformWrapper disabled={mobile} initialScale={1} minScale={1} maxScale={1.6} wheel={{ disabled: true }} panning={{ excluded: ['button'], velocityDisabled: true }} doubleClick={{ disabled: true }} centerOnInit={false} limitToBounds>
         <div className="hybrid-map-wrapper"><TransformComponent wrapperClass="hybrid-transform-wrapper" contentClass="hybrid-transform-content">{hall}</TransformComponent></div>
         {!mobile && <ZoomControls/>}
@@ -108,10 +109,10 @@ export function HybridSeating({ ticket, reservations, selected, error, onVerify,
           {ticket && !availability.selectable && <p className="hybrid-restriction"><LockKeyhole size={15}/> {availability.reason}. Choose another table from the hall.</p>}
           {ticket?.type === 'couple' && availability.selectable && <p className="hybrid-sheet-instruction">{pairChosen ? 'You’ve selected two adjacent seats.' : pair ? 'Choose two seats together, or select a recommended pair.' : 'No adjacent pair is free here. You can select separate seats.'}</p>}
           <div className="hybrid-seat-map" aria-label={`Seat layout for table ${formatTable(table)}`}>
-            <div className="hybrid-large-table"><span>TABLE</span><b>{formatTable(table)}</b><small>8 seats</small></div>
+            <div className="hybrid-large-table"><span>TABLE</span><b>{formatTable(table)}</b><small>8 seats</small>{seats.map(seat => <i className="hybrid-place-setting" key={seat} style={seatPosition(seat, 41)} aria-hidden="true"/>)}</div>
             {seats.map(seat => {
               const key = seatKey(table, seat), booked = !availability.free.includes(seat), chosen = selected.includes(key);
-              return <button key={seat} type="button" className={`hybrid-seat ${booked ? 'is-booked' : chosen ? 'is-selected' : 'is-free'}`} style={seatPosition(seat, 38.5)} disabled={booked || !ticket || !availability.selectable || ticket.type === 'table'} aria-label={`Seat ${seat}${booked ? ', reserved' : chosen ? ', selected' : ''}`} aria-pressed={chosen} onClick={() => onPick(table, seat)}>{seat}{chosen && <Check className="hybrid-seat-check" size={11}/>}</button>;
+              return <button key={seat} type="button" className={`hybrid-seat ${booked ? 'is-booked' : chosen ? 'is-selected' : 'is-free'}`} style={seatPosition(seat, 38.5)} disabled={booked || !ticket || !availability.selectable || ticket.type === 'table'} aria-label={`Seat ${seat}${booked ? ', reserved' : chosen ? ', selected' : ''}`} aria-pressed={chosen} onClick={() => onPick(table, seat)}><span className="hybrid-seat-back" aria-hidden="true"/><span className="hybrid-seat-number">{seat}</span>{chosen && <Check className="hybrid-seat-check" size={11}/>}</button>;
             })}
           </div>
           <Legend ticket={null}/>

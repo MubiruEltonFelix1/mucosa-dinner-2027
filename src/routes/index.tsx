@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { MessageCircle, ArrowRight, ArrowUpRight, Check, CheckCheck, ChevronUp, CalendarDays, Pause, Play, Crown, Download, Eye, Headphones, LockKeyhole, Minus, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Ticket as TicketIcon, Users, Volume2, VolumeX, Wine, X } from 'lucide-react';
+import { MessageCircle, Images, ArrowRight, ArrowUpRight, Check, CheckCheck, ChevronUp, CalendarDays, Pause, Play, Crown, Download, Eye, Headphones, LockKeyhole, Minus, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Ticket as TicketIcon, Users, Volume2, VolumeX, Wine, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { HeroPhotoCarousel } from '@/components/HeroPhotoCarousel';
 import { EventDetails, ticketMessage, whatsappLink } from '@/components/EventDetails';
@@ -9,6 +9,7 @@ import { HybridSeating } from '@/components/HybridSeating';
 import { initialReservations, projectedRevenue, seatKey, selectSeats, adjacentPairs, verifyTicket, type Reservation, type Ticket } from '@/lib/seating';
 
 export const Route = createFileRoute('/')({
+  validateSearch: (search: Record<string, unknown>): { returning?: boolean } => search['returning'] === true || search['returning'] === 'true' ? { returning: true } : {},
   head: () => ({ meta: [
     { title: 'MUCOSA Dinner 2027 — A seat. A connection. A night to remember.' },
     { name: 'description', content: 'Enter the MUCOSA Annual Dinner. Verify your ticket, explore the banquet hall, and reserve your seat at the table.' },
@@ -24,9 +25,10 @@ const localTracks = import.meta.glob<string>('/src/audio/event.mp3', {
 const eventAudio = (import.meta.env['VITE_EVENT_AUDIO_URL'] as string | undefined) || localTracks['/src/audio/event.mp3'];
 
 function Dinner() {
-  const [envelope, setEnvelope] = useState(true);
+  const { returning } = Route.useSearch();
+  const [envelope, setEnvelope] = useState(!returning);
   const [openingEnvelope, setOpeningEnvelope] = useState(false);
-  const [highlight, setHighlight] = useState(true);
+  const [highlight, setHighlight] = useState(!returning);
   const booking = useRef<HTMLElement | null>(null);
   const hero = useRef<HTMLHeadingElement | null>(null);
   const fade = useRef(0);
@@ -140,7 +142,7 @@ function Dinner() {
         <div className="hero-actions">
           <button className="gold-button enter-button" onClick={enter} disabled={!ready}>Book Your Seat <ArrowRight size={18}/></button>
           {whatsappLink ? <a className="ticket-contact-button" href={whatsappLink} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/> Get a Ticket</a> : <button type="button" className="ticket-contact-button" onClick={() => setTicketContact(true)} disabled={!ready}><MessageCircle size={18}/> Get a Ticket</button>}
-        </div><div className="entry-note"><TicketIcon size={14}/> Book your seat if you already have a ticket code</div></motion.div>
+        </div><div className="entry-note"><TicketIcon size={14}/> Book your seat if you already have a ticket code</div><Link to="/memory-lane" className="memory-entry-link"><Images size={17} strokeWidth={1.5}/> <span>Memory Lane <small>The 2026 dinner</small></span><ArrowUpRight size={17}/></Link></motion.div>
       </div>
       <EventDetails/>
       <div className="hero-pricing">{[{ icon: <TicketIcon size={20}/>, title: 'Single Ticket', price: '65,000', detail: '1 Seat' }, { icon: <Users size={20}/>, title: 'Couple Ticket', price: '120,000', detail: '2 Seats' }, { icon: <Crown size={20}/>, title: 'Lecturer / VIP', price: '100,000', detail: '1 Seat • High Table / Reserved' }].map(item => <article className="hero-price-card" key={item.title}>{item.icon}<h2>{item.title}</h2><p>{item.price} <small>UGX</small></p><span>{item.detail}</span></article>)}</div>
