@@ -5,6 +5,7 @@ import { MessageCircle, Images, ArrowRight, ArrowUpRight, Check, CheckCheck, Che
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { HeroPhotoCarousel } from '@/components/HeroPhotoCarousel';
 import { EventDetails, ticketMessage, whatsappLink } from '@/components/EventDetails';
+import { dinnerRequest, liveBooking, type SeatCoordinate, type GuestTicket } from '@/lib/live-booking';
 import { HybridSeating } from '@/components/HybridSeating';
 import { initialReservations, projectedRevenue, seatKey, selectSeats, adjacentPairs, verifyTicket, type Reservation, type Ticket } from '@/lib/seating';
 
@@ -38,7 +39,12 @@ function Dinner() {
   const [screen, setScreen] = useState<'opening' | 'venue' | 'organizer'>('opening');
   const [preview, setPreview] = useState(false);
   const [ticket, setTicket] = useState<Ticket | null>(null);
-  const [reservations, setReservations] = useState(initialReservations);
+  const [reservations, setReservations] = useState(()=>liveBooking?[]:initialReservations());
+  const [session,setSession]=useState('');
+  const [holdUntil,setHoldUntil]=useState('');
+  const [liveBusy,setLiveBusy]=useState(false);
+  const [liveError,setLiveError]=useState('');
+  const [availabilityError,setAvailabilityError]=useState('');
   const [redeemed, setRedeemed] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -96,9 +102,38 @@ function Dinner() {
     setPreview(true);
     booking.current?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
   }
+  async function refreshAvailability(){
+    if(!liveBooking)return;
+    try{const data=await dinnerRequest<{seats:SeatCoordinate[]}>();setReservations(data.seats.map(s=>({...s,name:'Reserved',code:''})));setAvailabilityError('');}
+    catch{setAvailabilityError('Live availability unavailable. Please try again shortly.');}
+  }
+  useEffect(()=>{if(!liveBooking)return;void refreshAvailability();const timer=setInterval(()=>void refreshAvailability(),10000);return()=>clearInterval(timer);},[]);
+  async function requestOtp(reference:string){return (await dinnerRequest<{challenge:string}>({action:'request',reference})).challenge;}
+  function showLivePass(assignments:SeatCoordinate[]){setPass(assignments.map((s,i)=>({...s,name:'Guest '+(i+1),code:'Reservation confirmed'})));setTicket(null);setSession('');clearSelection();void refreshAvailability();}
+  async function verifyOtp(challenge:string,code:string){
+    const data=await dinnerRequest<{ticket:GuestTicket;session:string}>({action:'verify',challenge,code});
+    if(data.ticket.assignments.length){showLivePass(data.ticket.assignments);return;}
+    const labels={single:'Single',couple:'Couple',lecturer:'Lecturer / VIP',table:'Full Table'};
+    setSession(data.session);setTicket({...data.ticket,label:labels[data.ticket.type],code:'Verified'});clearSelection();void refreshAvailability();
+  }
+  async function startBooking(){
+    if(!liveBooking){setConfirming(true);return;}
+    if(liveBusy||!session)return;
+    setLiveBusy(true);setLiveError('');setError('');
+    try{const seats=selected.map(key=>{const [table,seat]=key.split('-').map(Number);return {table,seat};});const result=await dinnerRequest<{expiresAt:string}>({action:'hold',seats},session);setHoldUntil(result.expiresAt);setConfirming(true);}
+    catch(e){setError(e instanceof Error?e.message:'Unable to hold seats.');void refreshAvailability();}
+    finally{setLiveBusy(false);}
+  }
+  async function confirmLive(){
+    if(liveBusy)return;setLiveBusy(true);setLiveError('');
+    try{const data=await dinnerRequest<{assignments:SeatCoordinate[]}>({action:'confirm'},session);setConfirming(false);showLivePass(data.assignments);}
+    catch(e){setLiveError(e instanceof Error?e.message:'Unable to confirm seats.');}
+    finally{setLiveBusy(false);}
+  }
   function clearSelection() { setSelected([]); setError(''); setNames({}); setGroupName(''); }
-  function changeTicket() { setTicket(null); clearSelection(); }
+  function changeTicket() { setSession('');setTicket(null); clearSelection(); }
   function verifyCode(value: string) {
+    if(liveBooking)return 'Verify using your booking reference and email code.';
     const result = verifyTicket(value, redeemed);
     if (!result.ticket) return result.error ?? 'Check your ticket code.';
     setTicket(result.ticket); clearSelection();
@@ -150,10 +185,10 @@ function Dinner() {
 
     </motion.section><motion.section ref={booking} id="booking" key="venue" className="venue" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
       <div className="venue-heading"><div><div className="eyebrow">YOUR EVENING STARTS HERE</div><h1>A seat at the table<span className="text-primary">.</span></h1><p>Find your people. Make yourself at home.</p></div></div>
-      <HybridSeating ticket={ticket} reservations={reservations} selected={selected} error={error} onVerify={verifyCode} onChangeTicket={changeTicket} onPick={pick} onPair={recommendPair} onClear={clearSelection} onClearError={() => setError('')} onContinue={() => setConfirming(true)}/>
+      {availabilityError&&<p role="alert" className="hybrid-error">{availabilityError}</p>}<HybridSeating live={liveBooking} onRequestOtp={requestOtp} onVerifyOtp={verifyOtp} ticket={ticket} reservations={reservations} selected={selected} error={error} onVerify={verifyCode} onChangeTicket={changeTicket} onPick={pick} onPair={recommendPair} onClear={clearSelection} onClearError={() => setError('')} onContinue={()=>void startBooking()}/>
       <footer className="event-footer">
         <span>MUCOSA Dinner 2027</span>
-        <button className="quiet-button" onClick={() => { setScreen('organizer'); window.scrollTo(0, 0); }}><ShieldCheck size={15} /> Organizer</button>
+        {!liveBooking&&<button className="quiet-button" onClick={() => { setScreen('organizer'); window.scrollTo(0, 0); }}><ShieldCheck size={15} /> Demo organizer</button>}
       </footer>
     </motion.section></> : <motion.section key="organizer" className="organizer venue" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><div className="venue-heading"><div><div className="eyebrow">BEHIND THE EVENING</div><h1>The organizer’s table.</h1><p>Every guest. Every seat. One exceptional evening.</p></div><button className="outline-button" onClick={() => { if (window.confirm('Reset all demo reservations and redeemed tickets?')) { setReservations(initialReservations()); setRedeemed([]); setTicket(null); setSelected([]); setPass(null); setError(''); setNames({}); setGroupName(''); } }}><RotateCcw size={15}/>Reset Demo Data</button></div><div className="stats-grid"><div><span>SEATS RESERVED</span><b>{reservations.length}<small> / 80</small></b><p>{Math.round(reservations.length / 80 * 100)}% of the room is filled</p></div><div><span>SEATS AVAILABLE</span><b>{80 - reservations.length}</b><p>A place for more connections</p></div><div><span>PROJECTED REVENUE</span><b>{projectedRevenue(redeemed).toLocaleString()}<small> UGX</small></b><p>Redeemed priced demo tickets only</p></div><div><span>TICKETS REDEEMED</span><b>{redeemed.length}</b><p>Full-table price not provided</p></div></div><div className="reservations-panel"><div className="reservations-header"><h2>The guest list <small>{reservations.length}</small></h2><div className="search-box"><Search size={16}/><input aria-label="Search reservations" placeholder="Search name, table or ticket…" value={search} onChange={e => setSearch(e.target.value)}/></div></div><div className="table-scroll"><table><thead><tr><th>GUEST NAME</th><th>TABLE</th><th>SEAT</th><th>TICKET CODE</th><th>STATUS</th></tr></thead><tbody>{filtered.map(r => <tr key={seatKey(r.table,r.seat)}><td><span className="guest-avatar">{r.name.split(' ').map(n => n[0]).slice(0,2).join('')}</span>{r.name}</td><td>Table {String(r.table).padStart(2,'0')}</td><td>{String(r.seat).padStart(2,'0')}</td><td className="code-cell">{r.code}</td><td><span className="reserved-status"><Check size={12}/>Reserved</span></td></tr>)}</tbody></table>{filtered.length === 0 && <p className="empty-state">No guests match your search.</p>}</div></div><p className="organizer-note"><ShieldCheck size={14}/>Demo organizer view · Not password protected · Sample guests are fictional</p></motion.section>}
     </AnimatePresence>
@@ -171,8 +206,8 @@ function Dinner() {
       <div className="whatsapp-preview"><div className="whatsapp-preview-header"><MessageCircle size={18}/> MUCOSA Dinner tickets <small>Preview</small></div><p>{ticketMessage}</p><span>Message preview · No message has been sent</span></div>
       <button className="gold-button" onClick={() => setTicketContact(false)}>Back to dinner <ArrowRight size={16}/></button>
     </DialogContent></Dialog>
-    <Dialog open={confirming} onOpenChange={setConfirming}><DialogContent className="confirmation-modal booking-confirmation"><div className="card-icon"><Wine size={25}/></div><DialogTitle className="modal-title">{ticket?.type === 'table' ? 'Reserve your table.' : 'Who’s joining the evening?'}</DialogTitle><DialogDescription>{ticket?.type === 'table' ? 'Enter your group name. Individual guest names are optional for this demo.' : 'A name for every place card. Enter your guests’ names to confirm these seats.'}</DialogDescription><form onSubmit={e => { e.preventDefault(); submit(); }}><div className="guest-fields">{ticket?.type === 'table' && <label>GROUP NAME<input aria-label="Group name" value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="Name of group or table host" required maxLength={80}/></label>}{ticket?.type === 'table' ? <details className="group-names"><summary>Add individual guest names (optional)</summary>{selected.map((key, i) => <label key={key}>GUEST {i+1} · SEAT {key.split('-')[1]}<input aria-label={`Guest ${i+1} name`} placeholder="Full guest name" value={names[key] ?? ''} maxLength={80} onChange={e => setNames(prev => ({ ...prev, [key]: e.target.value }))}/></label>)}</details> : selected.map((key, i) => <label key={key}>GUEST {i+1} · TABLE {key.split('-')[0]}, SEAT {key.split('-')[1]}<input aria-label={`Guest ${i+1} name`} placeholder="Full guest name" value={names[key] ?? ''} required maxLength={80} onChange={e => setNames(prev => ({ ...prev, [key]: e.target.value }))}/></label>)}</div><button className="gold-button" type="submit">{ticket?.type === 'table' ? 'Reserve entire table' : `Reserve my ${selected.length === 1 ? 'seat' : 'seats'}`} <Check size={17}/></button><p className="modal-note"><LockKeyhole size={12}/>Your demo ticket will be redeemed upon confirmation.</p></form></DialogContent></Dialog>
-    <Dialog open={!!pass} onOpenChange={open => { if (!open) setPass(null); }}><DialogContent className="seat-pass-modal"><div className="celebration-stars" aria-hidden="true">✦ <span>✧</span> ✦</div><div className="eyebrow">YOUR PLACE IS RESERVED</div><DialogTitle className="modal-title">See you at the table.</DialogTitle><DialogDescription>Your digital seat pass for the MUCOSA Annual Dinner.</DialogDescription><div className="digital-pass"><span className="pass-brand">MUCOSA <b>ANNUAL DINNER</b></span><div className="pass-divider"/>{pass?.map(r => <div key={seatKey(r.table,r.seat)} className="pass-guest"><h3>{r.name}</h3><div><span>TABLE <b>{String(r.table).padStart(2,'0')}</b></span><span>SEAT <b>{String(r.seat).padStart(2,'0')}</b></span><span><CheckCheck size={24}/> RESERVED</span></div></div>)}<div className="pass-divider"/><span className="pass-code">{pass?.[0]?.code}</span><small>Keep this pass. Bring your ticket. Enjoy the evening.</small></div><div className="pass-actions"><button className="gold-button" onClick={downloadPass}><Download size={16}/>Download Pass</button><button className="outline-button" onClick={() => window.print()}>Print Pass</button></div></DialogContent></Dialog>
+    {liveBooking?<Dialog open={confirming} onOpenChange={setConfirming}><DialogContent className="confirmation-modal booking-confirmation"><DialogTitle className="modal-title">Confirm your seats.</DialogTitle><DialogDescription>Your selected seats are held until {holdUntil?new Date(holdUntil).toLocaleTimeString('en-UG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'}):'the hold expires'} (Uganda time). They will be assigned to the guests on your verified ticket.</DialogDescription><div className="guest-fields">{selected.map(key=><p key={key}>Table {key.split('-')[0]} · Seat {key.split('-')[1]}</p>)}</div>{liveError&&<p role="alert" className="hybrid-error">{liveError}</p>}<button className="gold-button" disabled={liveBusy} onClick={()=>void confirmLive()}>{liveBusy?'Confirming…':'Confirm reservation'} <Check size={17}/></button></DialogContent></Dialog>:<Dialog open={confirming} onOpenChange={setConfirming}><DialogContent className="confirmation-modal booking-confirmation"><div className="card-icon"><Wine size={25}/></div><DialogTitle className="modal-title">{ticket?.type === 'table' ? 'Reserve your table.' : 'Who’s joining the evening?'}</DialogTitle><DialogDescription>{ticket?.type === 'table' ? 'Enter your group name. Individual guest names are optional for this demo.' : 'A name for every place card. Enter your guests’ names to confirm these seats.'}</DialogDescription><form onSubmit={e => { e.preventDefault(); submit(); }}><div className="guest-fields">{ticket?.type === 'table' && <label>GROUP NAME<input aria-label="Group name" value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="Name of group or table host" required maxLength={80}/></label>}{ticket?.type === 'table' ? <details className="group-names"><summary>Add individual guest names (optional)</summary>{selected.map((key, i) => <label key={key}>GUEST {i+1} · SEAT {key.split('-')[1]}<input aria-label={`Guest ${i+1} name`} placeholder="Full guest name" value={names[key] ?? ''} maxLength={80} onChange={e => setNames(prev => ({ ...prev, [key]: e.target.value }))}/></label>)}</details> : selected.map((key, i) => <label key={key}>GUEST {i+1} · TABLE {key.split('-')[0]}, SEAT {key.split('-')[1]}<input aria-label={`Guest ${i+1} name`} placeholder="Full guest name" value={names[key] ?? ''} required maxLength={80} onChange={e => setNames(prev => ({ ...prev, [key]: e.target.value }))}/></label>)}</div><button className="gold-button" type="submit">{ticket?.type === 'table' ? 'Reserve entire table' : `Reserve my ${selected.length === 1 ? 'seat' : 'seats'}`} <Check size={17}/></button><p className="modal-note"><LockKeyhole size={12}/>Your demo ticket will be redeemed upon confirmation.</p></form></DialogContent></Dialog>}
+    <Dialog open={!!pass} onOpenChange={open => { if (!open) setPass(null); }}><DialogContent className="seat-pass-modal"><div className="celebration-stars" aria-hidden="true">✦ <span>✧</span> ✦</div><div className="eyebrow">YOUR PLACE IS RESERVED</div><DialogTitle className="modal-title">See you at the table.</DialogTitle><DialogDescription>{liveBooking?'Your booking is confirmed. Bring the individual QR admission pass issued by the ticket team and your ID.':'Your demo digital seat pass for the MUCOSA Annual Dinner.'}</DialogDescription><div className="digital-pass"><span className="pass-brand">MUCOSA <b>ANNUAL DINNER</b></span><div className="pass-divider"/>{pass?.map(r => <div key={seatKey(r.table,r.seat)} className="pass-guest"><h3>{r.name}</h3><div><span>TABLE <b>{String(r.table).padStart(2,'0')}</b></span><span>SEAT <b>{String(r.seat).padStart(2,'0')}</b></span><span><CheckCheck size={24}/> RESERVED</span></div></div>)}<div className="pass-divider"/><span className="pass-code">{pass?.[0]?.code}</span><small>Keep this pass. Bring your ticket. Enjoy the evening.</small></div><div className="pass-actions">{!liveBooking&&<button className="gold-button" onClick={downloadPass}><Download size={16}/>Download Pass</button>}<button className="outline-button" onClick={() => window.print()}>Print Pass</button></div></DialogContent></Dialog>
   </main>;
 }
 function HighlightScreen({ ready, onEnter, reducedMotion }: { ready: boolean; onEnter: () => void; reducedMotion: boolean }) {

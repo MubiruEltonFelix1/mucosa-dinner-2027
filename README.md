@@ -35,3 +35,6 @@ Set `VITE_TICKET_WHATSAPP_NUMBER` to the confirmed international WhatsApp number
 ## Seating experience
 
 The hall shows all ten tables with occupancy indicators. Select a table to open the detailed seat picker (a bottom sheet on phones). Guests can verify a ticket before or after exploring a table. Single and VIP tickets select one eligible seat. Couple tickets recommend adjacent pairs and permit separate seats with a clear status. Full-table tickets select eight seats at a completely available guest table, using a group name with optional individual names. These choices still use the local demo reservation rules; no persistent booking or later guest-name editing is available yet.
+
+### Live booking integration (opt-in)
+Set `VITE_DINNER_API_URL` to the HTTPS attendance system's `/api/dinner-public` endpoint and rebuild **only after** the server's exact-origin allowlist and email verification have been tested. In live mode the booking reference and payer-email OTP replace the demo codes. Seats are refreshed every ten seconds; a complete selection is held for five minutes and confirmed only by the database. The demo organizer is hidden in live mode. A reservation confirmation is not an admission QR pass; users must present their staff-issued QR and identity at the door. Never put service-role credentials or OTP secrets in VITE variables.

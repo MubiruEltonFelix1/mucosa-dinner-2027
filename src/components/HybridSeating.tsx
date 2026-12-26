@@ -7,7 +7,7 @@ import { areAdjacent, seatKey, tableAvailability, type Reservation, type Ticket 
 
 type Props = {
   ticket: Ticket | null; reservations: Reservation[]; selected: string[]; error: string;
-  onVerify: (code: string) => string | null; onChangeTicket: () => void;
+  onVerify: (code: string) => string | null; live?: boolean | undefined; onRequestOtp?: ((reference:string)=>Promise<string>) | undefined; onVerifyOtp?: ((challenge:string,code:string)=>Promise<void>) | undefined; onChangeTicket: () => void;
   onPick: (table: number, seat: number) => void; onPair: (table: number, seats: [number, number]) => void;
   onClear: () => void; onClearError: () => void; onContinue: () => void;
 };
@@ -32,17 +32,28 @@ function ZoomControls() {
   const { zoomIn, zoomOut, resetTransform } = useControls();
   return <div className="hybrid-zoom"><button type="button" aria-label="Zoom out" onClick={() => zoomOut()}><Minus size={16}/></button><button type="button" aria-label="Reset hall zoom" onClick={() => resetTransform()}><RotateCcw size={14}/></button><button type="button" aria-label="Zoom in" onClick={() => zoomIn()}><Plus size={16}/></button></div>;
 }
-function TicketForm({ onVerify }: { onVerify: Props['onVerify'] }) {
+function TicketForm({ onVerify,live,onRequestOtp,onVerifyOtp }: Pick<Props,'onVerify'|'live'|'onRequestOtp'|'onVerifyOtp'>) {
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
-  return <form className="hybrid-ticket-form" onSubmit={event => { event.preventDefault(); setMessage(onVerify(code) ?? ''); }}>
-    <label htmlFor="hybrid-ticket-code">Ticket code</label>
-    <div><input id="hybrid-ticket-code" aria-label="Ticket code" value={code} onChange={event => { setCode(event.target.value.toUpperCase()); setMessage(''); }} placeholder="e.g. MUC-C-201" autoComplete="off" required/><button type="submit" className="gold-button">Verify <ArrowRight size={16}/></button></div>
+  const [challenge,setChallenge]=useState('');
+  const [otp,setOtp]=useState('');
+  const [busy,setBusy]=useState(false);
+  async function submit(){
+    if(busy)return;
+    if(!live){setMessage(onVerify(code)??'');return;}
+    setBusy(true);setMessage('');
+    try{if(challenge){await onVerifyOtp?.(challenge,otp);}else{const id=await onRequestOtp?.(code.trim());if(id)setChallenge(id);}}
+    catch(e){setMessage(e instanceof Error?e.message:'Verification unavailable.');}
+    finally{setBusy(false);}
+  }
+  return <form className="hybrid-ticket-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
+    <label htmlFor="hybrid-ticket-code">{live?challenge?"Email verification code":"Booking reference":"Ticket code"}</label>
+    <div><input id="hybrid-ticket-code" aria-label="Ticket code" value={challenge?otp:code} onChange={event => { if(challenge)setOtp(event.target.value.replace(/[^0-9]/g,'').slice(0,8));else setCode(event.target.value); setMessage(''); }} placeholder={live?challenge?"8-digit code":"Paste booking reference":"e.g. MUC-C-201"} autoComplete={challenge?"one-time-code":"off"} inputMode={challenge?"numeric":"text"} required/><button disabled={busy} type="submit" className="gold-button">{busy?"Working…":live&&!challenge?"Send code":"Verify"} <ArrowRight size={16}/></button></div>
     {message && <p role="alert" className="hybrid-error">{message}</p>}
-    <p className="hybrid-demo-codes">Demo codes: MUC-S-101 · MUC-C-201 · MUC-L-301 · MUC-T-401</p>
+    {live?<><p className="hybrid-demo-codes">{challenge?"If eligible, a code was sent to the payer email. Check your inbox.":"Use the booking reference privately provided by the ticket team."}</p>{challenge&&<button type="button" className="hybrid-outline" disabled={busy} onClick={()=>{setChallenge('');setOtp('');setMessage('');}}>Start again</button>}</>:<p className="hybrid-demo-codes">Demo codes: MUC-S-101 · MUC-C-201 · MUC-L-301 · MUC-T-401</p>}
   </form>;
 }
-export function HybridSeating({ ticket, reservations, selected, error, onVerify, onChangeTicket, onPick, onPair, onClear, onClearError, onContinue }: Props) {
+export function HybridSeating({ ticket, reservations, selected, error, onVerify, onChangeTicket, onPick, onPair, onClear, onClearError, onContinue,live,onRequestOtp,onVerifyOtp }: Props) {
   const mobile = useIsMobile();
   const [view, setView] = useState<'quick' | 'plan' | null>(null);
   const [fullPlan, setFullPlan] = useState(false);
@@ -88,7 +99,7 @@ export function HybridSeating({ ticket, reservations, selected, error, onVerify,
     <div className="hybrid-guest-tables">{[3,4,5,6,7,8,9,10].map(n => tableButton(n))}</div>
     <div className="hybrid-entrance"><span aria-hidden="true">↑</span> Main entrance</div>
   </div>;
-  return <div className="hybrid-seating">
+  return <div className="hybrid-seating">{!live&&<p className="hybrid-map-hint" role="status">Seating preview · demo codes do not reserve real seats.</p>}{error&&activeTable===null&&<p role="alert" className="hybrid-error">{error}</p>}
     <div className="hybrid-ticket-panel">
       <div><span className="hybrid-ticket-label">{ticket ? <><CheckCheck size={17}/> {ticket.label} ticket verified</> : <><TicketIcon size={17}/> Have a ticket code?</>}</span><p>{ticket ? `${selected.length} of ${ticket.seats} seats selected` : 'Explore the hall, then verify to reserve.'}</p></div>
       <button type="button" className="hybrid-outline" onClick={event => { if (ticket) { onChangeTicket(); } else { trigger.current = event.currentTarget; setVerifyOpen(true); } }}>{ticket ? 'Change ticket' : 'Verify ticket'}</button>
@@ -124,7 +135,7 @@ export function HybridSeating({ ticket, reservations, selected, error, onVerify,
       <DialogContent className="hybrid-sheet" onOpenAutoFocus={event => { event.preventDefault(); document.getElementById('hybrid-sheet-title')?.focus({ preventScroll: true }); }} onCloseAutoFocus={event => { event.preventDefault(); if (!continuing.current) trigger.current?.focus({ preventScroll: true }); }}>
         <div className="hybrid-sheet-grip" aria-hidden="true"/>
         <div className="hybrid-sheet-heading"><DialogTitle id="hybrid-sheet-title" tabIndex={-1}>{activeTable !== null ? `Table ${formatTable(table)}` : 'Verify your ticket.'}</DialogTitle><DialogDescription>{activeTable !== null ? `${table <= 2 ? 'Lecturer / VIP table' : 'Guest table'} · ${availability.free.length} of 8 seats available` : 'Enter your ticket code to unlock the seating options for your ticket type.'}</DialogDescription></div>
-        {!ticket && <TicketForm onVerify={value => { const message = onVerify(value); if (!message && activeTable === null) setVerifyOpen(false); return message; }}/>}
+        {!ticket && <TicketForm live={live} onRequestOtp={onRequestOtp} onVerifyOtp={async(challenge,code)=>{await onVerifyOtp?.(challenge,code);if(activeTable===null)setVerifyOpen(false);}} onVerify={value => { const message = onVerify(value); if (!message && activeTable === null) setVerifyOpen(false); return message; }}/>}
         {activeTable !== null && <>
           {ticket && <div className="hybrid-ticket-verified"><span><CheckCheck size={16}/> {ticket.label} ticket verified</span><span>{selected.length} of {ticket.seats} selected</span></div>}
           {ticket && !availability.selectable && <p className="hybrid-restriction"><LockKeyhole size={15}/> {availability.reason}. Choose another table from the hall.</p>}
