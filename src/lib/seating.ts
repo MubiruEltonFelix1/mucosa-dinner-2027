@@ -43,3 +43,37 @@ export function verifyAndHold(code: string, redeemed: string[], table: number, s
   if (result.error) return { selected: [], error: table <= 2 && verified.ticket.type !== 'lecturer' ? 'This table is reserved for Lecturers & VIP guests. Pick any seat from Tables 03–10.' : result.error };
   return { ticket: verified.ticket, selected: result.selected };
 }
+
+// Helpers shared by the hall overview and ticket-specific seat picker.
+export function freeSeats(table: number, booked: Reservation[]): number[] {
+  return Array.from({ length: 8 }, (_, index) => index + 1).filter(seat => !booked.some(r => r.table === table && r.seat === seat));
+}
+
+export function adjacentPairs(table: number, booked: Reservation[]): [number, number][] {
+  const free = freeSeats(table, booked);
+  return free.flatMap(seat => {
+    const next = seat === 8 ? 1 : seat + 1;
+    return free.includes(next) ? [[seat, next] as [number, number]] : [];
+  });
+}
+
+export function tableAvailability(ticket: Ticket | null, table: number, booked: Reservation[]) {
+  const free = freeSeats(table, booked);
+  const pairs = adjacentPairs(table, booked);
+  const correctZone = !ticket || (table <= 2) === (ticket.type === 'lecturer');
+  const selectable = correctZone && (ticket?.type === 'table' ? free.length === 8 : free.length > 0);
+  const recommended = selectable && (ticket?.type !== 'couple' || pairs.length > 0);
+  return { free, pairs, selectable, recommended, reason: !correctZone
+    ? table <= 2 ? 'Reserved for Lecturer / VIP tickets' : 'Your VIP ticket is eligible at Tables 01–02'
+    : ticket?.type === 'table' && free.length !== 8 ? 'All eight seats must be free'
+    : !free.length ? 'This table is fully reserved'
+    : ticket?.type === 'couple' && !pairs.length ? 'No adjacent pair available at this table'
+    : '' };
+}
+
+export function areAdjacent(selections: string[]) {
+  if (selections.length !== 2) return false;
+  const [a, b] = selections.map(key => key.split('-').map(Number));
+  if (!a || !b || a.length !== 2 || b.length !== 2 || a[0] !== b[0]) return false;
+  return [1, 7].includes(Math.abs(a[1]! - b[1]!));
+}

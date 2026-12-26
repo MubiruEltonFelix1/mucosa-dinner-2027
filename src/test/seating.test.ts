@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tickets, initialReservations, selectSeats, verifyTicket, projectedRevenue, verifyAndHold } from '@/lib/seating';
+import { tickets, initialReservations, selectSeats, verifyTicket, projectedRevenue, verifyAndHold, tableAvailability, adjacentPairs, areAdjacent } from '@/lib/seating';
 const ticket = (type: string) => tickets.find(t => t.type === type)!;
 describe('MUCOSA ticket and seating rules', () => {
   it('holds the exact first clicked seat for singles and lecturers', () => {
@@ -48,5 +48,28 @@ describe('MUCOSA ticket and seating rules', () => {
   });
   it('uses ticket prices once, excluding the unpriced full table', () => {
     expect(projectedRevenue(['MUC-S-101','MUC-C-201','MUC-L-301','MUC-T-401'])).toBe(285000);
+  });
+});
+
+describe('hybrid hall recommendations', () => {
+  it('recommends only completely free guest tables for a full-table ticket', () => {
+    const booked = initialReservations();
+    expect(Array.from({ length: 10 }, (_, i) => i + 1).filter(n => tableAvailability(ticket('table'), n, booked).recommended)).toEqual([10]);
+    expect(tableAvailability(ticket('table'), 1, []).selectable).toBe(false);
+  });
+  it('recommends an adjacent pair across the circular numbering boundary', () => {
+    const booked = Array.from({ length: 6 }, (_, i) => ({ table: 4, seat: i + 2, name: 'Demo', code: 'demo' }));
+    expect(adjacentPairs(4, booked)).toEqual([[8, 1]]);
+    expect(areAdjacent(['4-8', '4-1'])).toBe(true);
+    expect(areAdjacent(['4-1', '5-2'])).toBe(false);
+    expect(areAdjacent(['4-1', '4-3'])).toBe(false);
+  });
+  it('does not recommend a separated pair but permits the existing separate-seat option', () => {
+    const booked = [2,4,6,8].map(seat => ({ table: 4, seat, name: 'Demo', code: 'demo' }));
+    const info = tableAvailability(ticket('couple'), 4, booked);
+    expect(info.selectable).toBe(true);
+    expect(info.recommended).toBe(false);
+    expect(info.pairs).toEqual([]);
+    expect(tableAvailability(ticket('lecturer'), 4, booked).selectable).toBe(false);
   });
 });

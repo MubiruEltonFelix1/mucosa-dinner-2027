@@ -31,3 +31,7 @@ Reservations and redemption codes are stored in React memory. They are not persi
 The displayed event date is 10 April 2027. The countdown targets midnight in Uganda (UTC+03:00) on that date while the ceremony start time is unconfirmed. Venue and dress code are marked to be confirmed in `src/components/EventDetails.tsx`.
 
 Set `VITE_TICKET_WHATSAPP_NUMBER` to the confirmed international WhatsApp number (country code and digits, no leading plus needed) in Vercel's environment variables and rebuild. Until it is configured, Get a Ticket opens a clearly labelled message preview and sends nothing.
+
+## Seating experience
+
+The hall shows all ten tables with occupancy indicators. Select a table to open the detailed seat picker (a bottom sheet on phones). Guests can verify a ticket before or after exploring a table. Single and VIP tickets select one eligible seat. Couple tickets recommend adjacent pairs and permit separate seats with a clear status. Full-table tickets select eight seats at a completely available guest table, using a group name with optional individual names. These choices still use the local demo reservation rules; no persistent booking or later guest-name editing is available yet.
