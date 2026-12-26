@@ -20,7 +20,7 @@ The framework is TanStack Start, using the standard Nitro Vite integration.
 Use the default build command (`npm run build`) and framework output settings.
 The original event photographs are bundled in `public/media` and do not require a remote asset service.
 
-The invitation is silent by default. To enable the optional music control, provide a local, rights-cleared audio file in `public/audio` and set `VITE_EVENT_AUDIO_URL=/audio/event.mp3` (adjust filename as necessary). Never commit private credentials or audio you do not have permission to distribute.
+The invitation is silent until an audio source is configured. Add an authorized MP3 at `src/audio/event.mp3` and rebuild, or set `VITE_EVENT_AUDIO_URL` to your public audio path and rebuild. Opening the envelope starts playback and displays a pause control. Never commit private credentials or audio you do not have permission to distribute.
 
 ## Important: demonstration only
 
