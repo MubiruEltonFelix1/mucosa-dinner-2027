@@ -38,3 +38,5 @@ The hall shows all ten tables with occupancy indicators. Select a table to open 
 
 ### Live booking integration (opt-in)
 Set `VITE_DINNER_API_URL` to the HTTPS attendance system's `/api/dinner-public` endpoint and rebuild **only after** the server's exact-origin allowlist and email verification have been tested. In live mode the booking reference and payer-email OTP replace the demo codes. Seats are refreshed every ten seconds; a complete selection is held for five minutes and confirmed only by the database. The demo organizer is hidden in live mode. A reservation confirmation is not an admission QR pass; users must present their staff-issued QR and identity at the door. Never put service-role credentials or OTP secrets in VITE variables.
+
+The live booking form accepts the new 8-character booking ID (e.g. AB3D-7K9M, dash and case optional), or an existing full UUID reference. Both still require the payer email OTP. A short ID is not an admission credential. Live mode remains controlled by the configured backend URL.

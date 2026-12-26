@@ -133,7 +133,7 @@ function Dinner() {
   function clearSelection() { setSelected([]); setError(''); setNames({}); setGroupName(''); }
   function changeTicket() { setSession('');setTicket(null); clearSelection(); }
   function verifyCode(value: string) {
-    if(liveBooking)return 'Verify using your booking reference and email code.';
+    if(liveBooking)return 'Verify using your short booking ID or original reference and email code.';
     const result = verifyTicket(value, redeemed);
     if (!result.ticket) return result.error ?? 'Check your ticket code.';
     setTicket(result.ticket); clearSelection();
