@@ -141,3 +141,90 @@ body:has([role="dialog"][data-state="open"]) .audio-pill{visibility:hidden;point
   .opening-main { padding-inline: 16px; }
   .hero-photo-dots button { width: 30px; }
 }
+
+/* The invitation is the first action. Leave room for it on short screens. */
+.envelope-screen {
+  background: radial-gradient(ellipse at 50% 42%, #fffefa 15%, #f5efe4 100%);
+  padding-bottom: 112px;
+}
+.invitation-micro { top: max(6%, env(safe-area-inset-top)); font-size: 10px; letter-spacing: .24em; }
+.paper-envelope { box-shadow: 0 20px 48px #51371220, 0 2px 8px #5137120c; }
+.open-caption {
+  top: calc(100% + 28px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 30px;
+  border-radius: 28px;
+  white-space: nowrap;
+  background: linear-gradient(110deg, #241d12, #100e0c);
+  color: #ffe4a2;
+  border: 1px solid #a68039;
+  box-shadow: 0 6px 18px #54360324, inset 0 0 0 3px #201d17, inset 0 0 0 4px #9e804d69;
+  font: 600 15px/1 var(--font-sans);
+  letter-spacing: .035em;
+  transition: opacity .3s, transform .3s;
+}
+.paper-envelope:not(:disabled):hover .open-caption { transform: translateY(-2px); }
+.paper-envelope:focus-visible .open-caption { outline: 3px solid #876217; outline-offset: 4px; }
+.sound-note { position: absolute; top: calc(100% + 92px); display: flex; align-items: center; gap: 6px; font-size: 12px; color: #71552d; }
+.is-opening .sound-note { opacity: 0; }
+.swipe-prompt {
+  inset-inline: 0;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  transform: none;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  gap: 6px;
+}
+.swipe-prompt > span { font-size: 14px; letter-spacing: .045em; }
+.highlight-topline { right: 80px; }
+.opening-main { padding-block: clamp(36px, 6vw, 84px); }
+.staff-nav, .event-footer { display: flex; align-items: center; justify-content: space-between; }
+.staff-nav { max-width: 1440px; margin: auto; padding: 12px 5%; }
+.event-footer { margin-top: 32px; padding-block: 14px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; }
+.event-footer button, .staff-nav button { min-height: 44px; color: var(--gold-soft); }
+.opening-action .entry-note { font-size: 12px; letter-spacing: 0; margin-top: 12px; }
+.sound-dock { position: absolute; top: 14px; right: 14px; z-index: 5; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; }
+.sound-dock.intro-sound { position: fixed; z-index: 75; top: max(16px, env(safe-area-inset-top)); }
+.sound-dock span { max-width: 190px; padding: 8px; background: var(--card); font-size: 12px; }
+@media (max-width: 767px) {
+  .opening-main { padding-block: 24px; }
+  .opening-heading .date-badge { margin: 0; }
+  .opening .gala-hero-title { margin: 14px 0 8px; }
+  .invitation-letter { padding-inline: 12px; }
+  .invitation-title { font-size: clamp(26px, 8.4vw, 34px); }
+  .highlight-copy h1 { font-size: min(15vw, 11dvh); }
+  .highlight-copy { padding: 64px 16px 96px; }
+  .highlight-copy .highlight-subtitle { font-size: 16px; }
+  .highlight-topline { top: 24px; }
+  .sound-dock { right: 8px; top: 20px; }
+  .sound-dock span { position: absolute; top: 48px; right: 0; width: 190px; }
+}
+@media (max-height: 670px) {
+  .invitation-micro { top: 4%; }
+  .envelope-screen { padding-block: 12px 96px; }
+  .open-caption { top: calc(100% + 16px); min-height: 48px; }
+  .sound-note { top: calc(100% + 72px); }
+  .swipe-prompt { bottom: env(safe-area-inset-bottom); padding-block: 10px; }
+  .highlight-copy .highlight-subtitle { margin-top: 10px; }
+}
+@media (max-height: 540px) {
+  .invitation-micro, .highlight-topline, .highlight-copy > p:first-child, .highlight-edition { display: none; }
+  .paper-envelope { width: min(390px, 100%); height: min(260px, 64dvh); }
+  .invitation-letter { padding-top: 12px; gap: 5px; }
+  .invitation-title { font-size: 26px; }
+  .paper-envelope::before, .paper-envelope::after { height: 48%; }
+  .envelope-flap { top: 52%; height: 26%; }
+  .wax-seal { top: 64%; }
+  .highlight-copy { padding: 0 18px 66px; }
+  .highlight-copy h1 { font-size: 11dvh; }
+  .highlight-mask { padding-bottom: 7px; }
+}
+@media (max-height: 400px) {
+  .open-caption { top: calc(100% + 9px); min-height: 44px; }
+  .sound-note { top: calc(100% + 56px); }
+}

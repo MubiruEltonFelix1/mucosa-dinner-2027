@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, Check, CheckCheck, ChevronUp, CalendarDays, Pause, Play, Crown, Download, Eye, Headphones, LockKeyhole, Minus, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Ticket as TicketIcon, Users, Volume2, VolumeX, Wine, X } from 'lucide-react';
+import { Hand, ArrowRight, ArrowUpRight, Check, CheckCheck, ChevronUp, CalendarDays, Pause, Play, Crown, Download, Eye, Headphones, LockKeyhole, Minus, Plus, RotateCcw, Search, ShieldCheck, Sparkles, Ticket as TicketIcon, Users, Volume2, VolumeX, Wine, X } from 'lucide-react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -19,7 +19,10 @@ export const Route = createFileRoute('/')({
   ] }), component: Dinner,
 });
 
-const eventAudio = import.meta.env['VITE_EVENT_AUDIO_URL'] as string | undefined;
+const localTracks = import.meta.glob<string>('/src/audio/event.mp3', {
+  eager: true, query: '?url', import: 'default',
+});
+const eventAudio = (import.meta.env['VITE_EVENT_AUDIO_URL'] as string | undefined) || localTracks['/src/audio/event.mp3'];
 
 function Dinner() {
   const [envelope, setEnvelope] = useState(true);
@@ -83,7 +86,7 @@ function Dinner() {
   }
   function openEnvelope() {
     if (openingEnvelope) return;
-    // Opening the invitation is silent; music is an explicit opt-in.
+    if (eventAudio) void sound(true);
     setOpeningEnvelope(true);
   }
   function jumpTable(table: number) {
@@ -129,22 +132,20 @@ function Dinner() {
   return <TooltipProvider delayDuration={100}><main className="dinner-app">
     {eventAudio && <audio ref={music} src={eventAudio} loop preload="none" aria-hidden="true" onPlay={() => { setPlaying(true); setAudioError(''); }} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setAudioError('The track could not load. Please try Play again.'); }} />}
     <div inert={highlight}>
-    <header className="topbar">
-      <button className="brand" onClick={() => { setScreen('opening'); window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' }); }} aria-label="MUCOSA Dinner home"><span className="brand-mark">M<span>✦</span></span><span>MUCOSA <b>DINNER</b></span></button>
-      <div className="header-right">{eventAudio && <button type="button" className="header-audio" onClick={() => void sound(!playing)} aria-label={playing ? 'Pause background music' : 'Play background music'} aria-pressed={playing}>{playing ? <Pause size={16}/> : <Play size={16}/>}</button>}<span className="event-label">THE ANNUAL GATHERING</span><button className="quiet-button" onClick={() => setScreen(screen === 'organizer' ? 'venue' : 'organizer')}><ShieldCheck size={15} />{screen === 'organizer' ? 'Back to venue' : 'Organizer'}<ArrowUpRight size={13} /></button></div>
-    </header>
-    {audioError && <p className="header-audio-error" role="status">{audioError}</p>}
+    {screen === 'organizer' && <header className="staff-nav">
+      <button className="quiet-button" onClick={() => setScreen('opening')}><ArrowRight style={{ transform: 'rotate(180deg)' }} size={16}/> Back to dinner</button>
+    </header>}
     <AnimatePresence mode="wait">
     {screen !== 'organizer' ? <><motion.section key="opening" className="opening" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.025 }} transition={{ duration: 0.55 }}>
-      <div className="opening-main"><div className="opening-heading"><div className="date-badge"><CalendarDays size={14}/> Saturday, 10th April 2027</div><div className="eyebrow"><span className="line" /> AN EVENING, EXTRAORDINARY.</div>
+      <div className="opening-main"><div className="opening-heading"><div className="date-badge"><CalendarDays size={14}/> Saturday, 10th April 2027</div>
         <h1 ref={hero} tabIndex={-1} className="gala-hero-title" aria-label="MUCOSA Annual Dinner 2027"><span className="title-first">MUCOSA</span><span>Annual Dinner</span><span className="hero-year">2027<span className="title-dot">.</span></span></h1></div>
       <HeroPhotoCarousel enabled={!highlight}/>
         <motion.div className="opening-action" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}><p className="opening-tagline">Claim your seat at the table.</p><p className="opening-description">Good company. Meaningful connections.<br />A night made for memories.</p>
-        <button className="gold-button enter-button" onClick={enter} disabled={!ready}>Book Your Seat <ArrowRight size={19} /></button><div className="entry-note"><LockKeyhole size={12} /> YOUR TICKET. YOUR PLACE. YOUR EVENING.</div></motion.div>
+        <button className="gold-button enter-button" onClick={enter} disabled={!ready}>Book Your Seat <ArrowRight size={19} /></button><div className="entry-note"><TicketIcon size={14} /> Have your ticket code ready</div></motion.div>
       </div>
       <div className="hero-pricing">{[{ icon: <TicketIcon size={20}/>, title: 'Single Ticket', price: '65,000', detail: '1 Seat' }, { icon: <Users size={20}/>, title: 'Couple Ticket', price: '120,000', detail: '2 Seats' }, { icon: <Crown size={20}/>, title: 'Lecturer / VIP', price: '100,000', detail: '1 Seat • High Table / Reserved' }].map(item => <article className="hero-price-card" key={item.title}>{item.icon}<h2>{item.title}</h2><p>{item.price} <small>UGX</small></p><span>{item.detail}</span></article>)}</div>
-      <div className="opening-bottom"><div className="evening-note"><Wine size={24} /><div><span>MORE THAN A DINNER</span><p>An evening that brings us together.</p></div></div><div className="feature-note"><Users size={17}/><span>10 tables. 80 stories.</span></div><div className="feature-note"><Crown size={17}/><span>A touch of distinction.</span></div><button className="preview-link" onClick={() => { setScreen('venue'); setPreview(true); }}>Take a look inside <ArrowUpRight size={17} /></button></div>
-      <footer className="opening-footer"><span>MADE FOR CONNECTION. DESIGNED FOR CELEBRATION.</span><span>MUCOSA ANNUAL DINNER <span className="tiny-star">✦</span> AN INVITATION TO BELONG</span></footer>
+      <div className="opening-bottom"><div className="evening-note"><Wine size={24} /><div><span>MORE THAN A DINNER</span><p>An evening that brings us together.</p></div></div><div className="feature-note"><Users size={17}/><span>10 tables. 80 stories.</span></div><div className="feature-note"><Crown size={17}/><span>A touch of distinction.</span></div><button className="preview-link" onClick={enter}>Take a look inside <ArrowUpRight size={17} /></button></div>
+
     </motion.section><motion.section ref={booking} id="booking" key="venue" className="venue" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
       <div className="venue-heading"><div><div className="eyebrow">YOUR EVENING STARTS HERE</div><h1>A seat at the table<span className="text-primary">.</span></h1><p>Find your people. Make yourself at home.</p></div><span className="live-badge"><span />{80 - reservations.length} seats available</span></div>
       <div className="venue-layout"><div className="room-panel architectural-room"><div className="panel-top"><span><Sparkles size={15} /> THE BANQUET HALL</span><span>10 TABLES · 8 SEATS EACH</span></div>
@@ -175,11 +176,19 @@ function Dinner() {
         {error && !gate && <p className="error-message" role="alert">{error}</p>}
         {splitTables && ticket?.type === 'couple' && <p className="nudge">A little closer? Your seats are at different tables. You can keep them or choose seats together.</p>}
       <AnimatePresence>{ticket && selected.length > 0 && <motion.div className="reservation-bar" initial={{ y: 100, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 100, opacity: 0 }}><div><CheckCheck size={21}/><span>{ticket.type === 'couple' && selected.length < 2 ? 'Couple Ticket Verified (1 of 2) — Pick 1 more seat next to you' : selected.length === 1 ? `Table ${String(selected[0]?.split('-')[0]).padStart(2,'0')} • Seat ${selected[0]?.split('-')[1]} selected` : `${selected.length} seats selected`}<small>{selected.map(k => `Table ${k.split('-')[0]} · Seat ${k.split('-')[1]}`).join(' / ')}</small></span></div>{selected.length === ticket.seats && <button className="gold-button" onClick={() => setConfirming(true)}>Confirm Reservation <ArrowRight size={17}/></button>}</motion.div>}</AnimatePresence>
+      <footer className="event-footer">
+        <span>MUCOSA Dinner 2027</span>
+        <button className="quiet-button" onClick={() => { setScreen('organizer'); window.scrollTo(0, 0); }}><ShieldCheck size={15} /> Organizer</button>
+      </footer>
     </motion.section></> : <motion.section key="organizer" className="organizer venue" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><div className="venue-heading"><div><div className="eyebrow">BEHIND THE EVENING</div><h1>The organizer’s table.</h1><p>Every guest. Every seat. One exceptional evening.</p></div><button className="outline-button" onClick={() => { if (window.confirm('Reset all demo reservations and redeemed tickets?')) { setReservations(initialReservations()); setRedeemed([]); setTicket(null); setSelected([]); setPass(null); setError(''); } }}><RotateCcw size={15}/>Reset Demo Data</button></div><div className="stats-grid"><div><span>SEATS RESERVED</span><b>{reservations.length}<small> / 80</small></b><p>{Math.round(reservations.length / 80 * 100)}% of the room is filled</p></div><div><span>SEATS AVAILABLE</span><b>{80 - reservations.length}</b><p>A place for more connections</p></div><div><span>PROJECTED REVENUE</span><b>{projectedRevenue(redeemed).toLocaleString()}<small> UGX</small></b><p>Redeemed priced demo tickets only</p></div><div><span>TICKETS REDEEMED</span><b>{redeemed.length}</b><p>Full-table price not provided</p></div></div><div className="reservations-panel"><div className="reservations-header"><h2>The guest list <small>{reservations.length}</small></h2><div className="search-box"><Search size={16}/><input aria-label="Search reservations" placeholder="Search name, table or ticket…" value={search} onChange={e => setSearch(e.target.value)}/></div></div><div className="table-scroll"><table><thead><tr><th>GUEST NAME</th><th>TABLE</th><th>SEAT</th><th>TICKET CODE</th><th>STATUS</th></tr></thead><tbody>{filtered.map(r => <tr key={seatKey(r.table,r.seat)}><td><span className="guest-avatar">{r.name.split(' ').map(n => n[0]).slice(0,2).join('')}</span>{r.name}</td><td>Table {String(r.table).padStart(2,'0')}</td><td>{String(r.seat).padStart(2,'0')}</td><td className="code-cell">{r.code}</td><td><span className="reserved-status"><Check size={12}/>Reserved</span></td></tr>)}</tbody></table>{filtered.length === 0 && <p className="empty-state">No guests match your search.</p>}</div></div><p className="organizer-note"><ShieldCheck size={14}/>Demo organizer view · Not password protected · Sample guests are fictional</p></motion.section>}
     </AnimatePresence>
     </div>
     <AnimatePresence onExitComplete={() => hero.current?.focus({ preventScroll: true })}>{highlight && !envelope && <HighlightScreen ready={ready} onEnter={dismissHighlight} reducedMotion={!!reducedMotion}/>}</AnimatePresence>
     <AnimatePresence>{envelope && <EnvelopeInvitation ready={ready} opening={openingEnvelope} onOpen={openEnvelope} onOpened={() => setEnvelope(false)} reducedMotion={!!reducedMotion}/>}</AnimatePresence>
+    {eventAudio && !envelope && <div className={highlight ? 'sound-dock intro-sound' : 'sound-dock'}>
+      <button type="button" className="header-audio" onClick={() => void sound(!playing)} aria-label={playing ? 'Pause background music' : 'Play background music'} aria-pressed={playing}>{playing ? <Volume2 size={17}/> : <VolumeX size={17}/>}</button>
+      {audioError && <span role="status">{audioError}</span>}
+    </div>}
     {seatInfo && <div className="seat-info-toast" role="status">{seatInfo}<button aria-label="Dismiss seat information" onClick={() => setSeatInfo('')}><X size={14}/></button></div>}
     <Dialog open={!!gate} onOpenChange={open => { if (!open) { setGate(null); setError(''); } }}><DialogContent className="ticket-gate-modal confirmation-modal"><div className="card-icon"><TicketIcon size={25}/></div><div className="eyebrow">TABLE {String(gate?.table ?? 0).padStart(2,'0')} • SEAT {gate?.seat} SELECTED</div><DialogTitle className="modal-title">Claim this seat.</DialogTitle><DialogDescription>Enter your ticket code to unlock booking and hold this spot.</DialogDescription><form onSubmit={e => { e.preventDefault(); verify(); }}><label htmlFor="gate-code">Ticket code</label><input id="gate-code" placeholder="e.g. MUC-S-101" value={code} onChange={e => { setCode(e.target.value.toUpperCase()); setError(''); }} required autoComplete="off"/>{error && <motion.p key={error} className="error-message" role="alert" initial={{ x: -5 }} animate={{ x: [0, -5, 5, -3, 0] }} transition={{ duration: 0.35 }}>{error}</motion.p>}<button className="gold-button" type="submit">Verify & Hold Seat <ArrowRight size={16}/></button><p className="modal-note">Demo codes: MUC-S-101 · MUC-C-201 · MUC-L-301 · MUC-T-401</p></form></DialogContent></Dialog>
     <Dialog open={confirming} onOpenChange={setConfirming}><DialogContent className="confirmation-modal"><div className="card-icon"><Wine size={25}/></div><div className="eyebrow">MAKE IT YOURS</div><DialogTitle className="modal-title">Who’s joining the evening?</DialogTitle><DialogDescription>A name for every place card. Enter your guests’ names to confirm these seats.</DialogDescription><form onSubmit={e => { e.preventDefault(); submit(); }}><div className="guest-fields">{selected.map((key, i) => <label key={key}>GUEST {i+1} · TABLE {key.split('-')[0]}, SEAT {key.split('-')[1]}<input aria-label={`Guest ${i+1} name`} placeholder="Full guest name" value={names[key] ?? ''} required maxLength={80} onChange={e => setNames(prev => ({ ...prev, [key]: e.target.value }))}/></label>)}</div><button className="gold-button" type="submit">Reserve my {selected.length === 1 ? 'seat' : 'seats'} <Check size={17}/></button><p className="modal-note"><LockKeyhole size={12}/>Your ticket will be redeemed upon confirmation.</p></form></DialogContent></Dialog>
@@ -205,21 +214,22 @@ function HighlightScreen({ ready, onEnter, reducedMotion }: { ready: boolean; on
       <h1 aria-label="MUCOSA DINNER 2027">{['MUCOSA', 'DINNER', '2027'].map((word, i) => <span className="highlight-mask" key={word}><motion.span className="metallic-title" initial={reducedMotion ? false : { y: '110%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 + i * 0.18, duration: 1.1, ease: [0.2, 0.7, 0.2, 1] }}>{word}</motion.span></span>)}</h1>
       <motion.p className="highlight-subtitle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1, duration: 1 }}>A night to remember. A place to belong.</motion.p>
     </div>
-    <motion.button className="swipe-prompt" onClick={onEnter} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}><ChevronUp size={24}/><span>Explore the evening</span><small>THE EVENING AWAITS</small></motion.button>
+    <motion.button className="swipe-prompt" onClick={onEnter} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}><ChevronUp size={24}/><span>Swipe up to explore</span></motion.button>
     <span className="highlight-edition" aria-hidden="true">THE 2027 EDITION</span>
   </motion.section>;
 }
 
 function EnvelopeInvitation({ ready, opening, onOpen, onOpened, reducedMotion }: { ready: boolean; opening: boolean; onOpen: () => void; onOpened: () => void; reducedMotion: boolean }) {
   return <motion.section className="envelope-screen" aria-label="MUCOSA Dinner invitation" exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.8 }}>
-    <span className="invitation-micro">MUCOSA • MBARARA UNIVERSITY</span>
-    <button className={`paper-envelope ${opening ? 'is-opening' : ''}`} aria-label="Tap to Open invitation" disabled={!ready || opening} onClick={onOpen} onTouchEnd={e => { e.preventDefault(); if (ready && !opening) onOpen(); }}>
+    <span className="invitation-micro">MUCOSA ANNUAL DINNER</span>
+    <button className={`paper-envelope ${opening ? 'is-opening' : ''}`} aria-label={eventAudio ? 'Tap to Open invitation with music' : 'Tap to Open invitation'} disabled={!ready || opening} onClick={onOpen} onTouchEnd={e => { e.preventDefault(); if (ready && !opening) onOpen(); }}>
       <span className="envelope-inner-border"/>
       <span className="invitation-letter"><span className="invitation-star">✦</span><span className="invitation-title">You are invited</span><span className="invitation-date">Saturday, 10th April 2027</span><span className="invitation-note">An evening of connection & celebration</span></span>
       <motion.span className="envelope-flap" initial={false} animate={{ rotateX: opening ? -170 : 0 }} transition={{ duration: reducedMotion ? 0 : 0.9, ease: [0.3, 0, 0.2, 1] }} onAnimationComplete={() => { if (opening) onOpened(); }}/>
       <span className="wax-seal"><span>M</span></span>
-      <span className="open-caption">Tap to Open</span>
+      <span className="open-caption"><Hand size={18} aria-hidden="true"/>Tap to Open</span>
+      {eventAudio && <span className="sound-note"><Volume2 size={14}/> Opens with music</span>}
     </button>
-    <span className="invitation-footer">A PLACE AT THE TABLE. A NIGHT TO REMEMBER.</span>
+    
   </motion.section>;
 }
