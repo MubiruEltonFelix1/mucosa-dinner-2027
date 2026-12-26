@@ -1,26 +1,27 @@
-# Mucosa Dinner
+# MUCOSA Dinner 2027
 
-Implement exactly the screenshot and nothing else
+Independent event invitation and seat-reservation **demo** for Mbarara University Computing Students' Association.
 
-This project was built with [Lovable](https://lovable.dev).
+## Local development
 
-**Live app**: https://mucosa-dinner-2027.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/880193c4-ffad-4a1e-8c64-7eac3207f26e).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Use Node.js 22 and npm.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
+npm test
+npm run build
 ```
+
+## Deploy to Vercel
+
+Import this repository in Vercel and select the branch containing these changes.
+The framework is TanStack Start, using the standard Nitro Vite integration.
+Use the default build command (`npm run build`) and framework output settings.
+The original event photographs are bundled in `public/media` and do not require a remote asset service.
+
+The invitation is silent by default. To enable the optional music control, provide a local, rights-cleared audio file in `public/audio` and set `VITE_EVENT_AUDIO_URL=/audio/event.mp3` (adjust filename as necessary). Never commit private credentials or audio you do not have permission to distribute.
+
+## Important: demonstration only
+
+Reservations and redemption codes are stored in React memory. They are not persistent or shared across browsers, the guest list is sample data and the organizer panel is not authenticated. Do not use this system for real payments, attendee personal data, or live seat allocation until a secure backend and authentication are implemented.
