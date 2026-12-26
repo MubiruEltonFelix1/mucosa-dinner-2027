@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/use-mobile';
 import galaPhoto from '@/assets/mucosa-2026.jpg.asset.json';
+import { HeroPhotoCarousel } from '@/components/HeroPhotoCarousel';
 import { initialReservations, projectedRevenue, seatKey, selectSeats, tickets, verifyAndHold, verifyTicket, type Reservation, type Ticket } from '@/lib/seating';
 
 export const Route = createFileRoute('/')({
@@ -138,7 +139,7 @@ function Dinner() {
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}><p className="opening-tagline">Claim your seat at the table.</p><p className="opening-description">Good company. Meaningful connections.<br />A night made for memories.</p>
         <button className="gold-button enter-button" onClick={enter} disabled={!ready}>Book Your Seat <ArrowRight size={19} /></button><div className="entry-note"><LockKeyhole size={12} /> YOUR TICKET. YOUR PLACE. YOUR EVENING.</div></motion.div>
       </div>
-      <div className="gala-art" aria-hidden="true"><div className="art-grid" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" /><div className="art-cross top-cross">✦</div><div className="art-cross bottom-cross">✦</div><div className="art-caption">A PLACE FOR EVERY STORY</div><div className="banquet-illustration"><div className="illustrated-table"><span className="table-ornament">✦</span><span className="illustrated-m">M</span><span className="illustrated-sub">TOGETHER, AT THE TABLE</span><div className="table-inner-ring" /></div>{Array.from({length: 8}, (_, i) => <div key={i} className="illustrated-chair" style={{ left: `${50 + 43 * Math.cos(i * Math.PI / 4)}%`, top: `${50 + 43 * Math.sin(i * Math.PI / 4)}%`, transform: `translate(-50%, -50%) rotate(${i * 45 + 90}deg)` }} />)}</div><div className="art-footnote"><span /> CONNECTION IS THE OCCASION. <span /></div></div>
+      <HeroPhotoCarousel enabled={!highlight}/>
       </div>
       <div className="hero-pricing">{[{ icon: <TicketIcon size={20}/>, title: 'Single Ticket', price: '65,000', detail: '1 Seat' }, { icon: <Users size={20}/>, title: 'Couple Ticket', price: '120,000', detail: '2 Seats' }, { icon: <Crown size={20}/>, title: 'Lecturer / VIP', price: '100,000', detail: '1 Seat • High Table / Reserved' }].map(item => <article className="hero-price-card" key={item.title}>{item.icon}<h2>{item.title}</h2><p>{item.price} <small>UGX</small></p><span>{item.detail}</span></article>)}</div>
       <div className="opening-bottom"><div className="evening-note"><Wine size={24} /><div><span>MORE THAN A DINNER</span><p>An evening that brings us together.</p></div></div><div className="feature-note"><Users size={17}/><span>10 tables. 80 stories.</span></div><div className="feature-note"><Crown size={17}/><span>A touch of distinction.</span></div><button className="preview-link" onClick={() => { setScreen('venue'); setPreview(true); }}>Take a look inside <ArrowUpRight size={17} /></button></div>
