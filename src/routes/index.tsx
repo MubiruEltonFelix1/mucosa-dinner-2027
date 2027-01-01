@@ -41,6 +41,22 @@ function Dinner() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [reservations, setReservations] = useState(()=>liveBooking?[]:initialReservations());
   const [session,setSession]=useState('');
+  const [magicToken,setMagicToken]=useState('');
+  const [magicError,setMagicError]=useState('');
+  const [mailStatus,setMailStatus]=useState<'unknown'|'sent'|'pending'>('unknown');
+  useEffect(()=>{
+    if(!liveBooking)return;
+    const hash=window.location.hash;
+    if(!hash.startsWith('#magic='))return;
+    const value=hash.slice(7);
+    // Remove credential before any user navigation, never persist in local storage.
+    window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search+'#booking');
+    if(/^[a-f0-9]{64}$/.test(value))setMagicToken(value);
+    else setMagicError('This private link is invalid. Verify using your booking ID below.');
+    setEnvelope(false);setHighlight(false);setPreview(true);
+    requestAnimationFrame(()=>booking.current?.scrollIntoView({block:'start'}));
+  },[]);
+
   const [holdUntil,setHoldUntil]=useState('');
   const [liveBusy,setLiveBusy]=useState(false);
   const [liveError,setLiveError]=useState('');
@@ -60,6 +76,7 @@ function Dinner() {
   const wantsMusic = useRef(true);
   const startingMusic = useRef(false);
   useEffect(() => { setReady(true); return () => cancelAnimationFrame(fade.current); }, []);
+  useEffect(()=>{if(ready&&returning&&window.location.hash==='#booking')booking.current?.scrollIntoView({block:'start'});},[ready,returning]);
   useEffect(() => {
     if (!highlight) return;
     const previous = document.body.style.overflow;
@@ -109,12 +126,32 @@ function Dinner() {
   }
   useEffect(()=>{if(!liveBooking)return;void refreshAvailability();const timer=setInterval(()=>void refreshAvailability(),10000);return()=>clearInterval(timer);},[]);
   async function requestOtp(reference:string){return (await dinnerRequest<{challenge:string}>({action:'request',reference})).challenge;}
-  function showLivePass(assignments:SeatCoordinate[]){setPass(assignments.map((s,i)=>({...s,name:'Guest '+(i+1),code:'Reservation confirmed'})));setTicket(null);setSession('');clearSelection();void refreshAvailability();}
+  function showLivePass(assignments:SeatCoordinate[]){setPass(assignments.map((s,i)=>({...s,name:'Guest '+(i+1),code:'Reservation confirmed'})));setTicket(null);clearSelection();void refreshAvailability();}
   async function verifyOtp(challenge:string,code:string){
     const data=await dinnerRequest<{ticket:GuestTicket;session:string}>({action:'verify',challenge,code});
+    acceptVerified(data);
+  }
+  function acceptVerified(data:{ticket:GuestTicket;session:string}){
+    setSession(data.session);setMailStatus('unknown');
     if(data.ticket.assignments.length){showLivePass(data.ticket.assignments);return;}
     const labels={single:'Single',couple:'Couple',lecturer:'Lecturer / VIP',table:'Full Table'};
     setSession(data.session);setTicket({...data.ticket,label:labels[data.ticket.type],code:'Verified'});clearSelection();void refreshAvailability();
+  }
+  async function redeemMagic(){
+    if(liveBusy||!magicToken)return;
+    setLiveBusy(true);setMagicError('');
+    try{const data=await dinnerRequest<{ticket:GuestTicket;session:string}>({action:'magic',token:magicToken});setMagicToken('');acceptVerified(data);}
+    catch(e){setMagicToken('');setMagicError(e instanceof Error?e.message:'Secure link unavailable. Verify using your booking ID.');}
+    finally{setLiveBusy(false);}
+  }
+  async function retryConfirmationEmail(){
+    if(liveBusy||!session)return;setLiveBusy(true);
+    try{const data=await dinnerRequest<{emailSent:boolean}>({action:'confirmation-email'},session);setMailStatus(data.emailSent?'sent':'pending');}
+    catch{setMailStatus('pending');}finally{setLiveBusy(false);}
+  }
+  function addDinnerCalendar(){
+    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MUCOSA//Annual Dinner 2027//EN','BEGIN:VEVENT','UID:mucosa-dinner-2027@mucosadinner.online','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),'DTSTART;VALUE=DATE:20270410','DTEND;VALUE=DATE:20270411','SUMMARY:MUCOSA Annual Dinner - An Emerald Reverie','DESCRIPTION:Venue and exact time to be confirmed.','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='MUCOSA-Dinner-2027.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   async function startBooking(){
     if(!liveBooking){setConfirming(true);return;}
@@ -126,7 +163,7 @@ function Dinner() {
   }
   async function confirmLive(){
     if(liveBusy)return;setLiveBusy(true);setLiveError('');
-    try{const data=await dinnerRequest<{assignments:SeatCoordinate[]}>({action:'confirm'},session);setConfirming(false);showLivePass(data.assignments);}
+    try{const data=await dinnerRequest<{assignments:SeatCoordinate[];emailSent?:boolean}>({action:'confirm'},session);setConfirming(false);showLivePass(data.assignments);setMailStatus(data.emailSent?'sent':'pending');}
     catch(e){setLiveError(e instanceof Error?e.message:'Unable to confirm seats.');}
     finally{setLiveBusy(false);}
   }
@@ -185,7 +222,10 @@ function Dinner() {
 
     </motion.section><motion.section ref={booking} id="booking" key="venue" className="venue" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
       <div className="venue-heading"><div><div className="eyebrow">YOUR EVENING STARTS HERE</div><h1>A seat at the table<span className="text-primary">.</span></h1><p>Find your people. Make yourself at home.</p></div></div>
-      {availabilityError&&<p role="alert" className="hybrid-error">{availabilityError}</p>}<HybridSeating live={liveBooking} onRequestOtp={requestOtp} onVerifyOtp={verifyOtp} ticket={ticket} reservations={reservations} selected={selected} error={error} onVerify={verifyCode} onChangeTicket={changeTicket} onPick={pick} onPair={recommendPair} onClear={clearSelection} onClearError={() => setError('')} onContinue={()=>void startBooking()}/>
+      {availabilityError&&<p role="alert" className="hybrid-error">{availabilityError}</p>}
+      {magicToken&&<div className="magic-invite"><ShieldCheck size={28}/><div><h3>Your private invitation</h3><p>Continue securely to your ticket. No verification code needed.</p></div><button type="button" className="gold-button" disabled={liveBusy} onClick={()=>void redeemMagic()}>{liveBusy?'Verifying…':'Continue to my reservation'} <ArrowRight size={16}/></button><button type="button" className="hybrid-outline" disabled={liveBusy} onClick={()=>setMagicToken('')}>Use booking ID instead</button></div>}
+      {magicError&&<p className="hybrid-error" role="alert">{magicError}</p>}
+      {(!magicToken||ticket)&&<HybridSeating live={liveBooking} onRequestOtp={requestOtp} onVerifyOtp={verifyOtp} ticket={ticket} reservations={reservations} selected={selected} error={error} onVerify={verifyCode} onChangeTicket={changeTicket} onPick={pick} onPair={recommendPair} onClear={clearSelection} onClearError={() => setError('')} onContinue={()=>void startBooking()}/>}
       <footer className="event-footer">
         <span>MUCOSA Dinner 2027</span>
         {!liveBooking&&<button className="quiet-button" onClick={() => { setScreen('organizer'); window.scrollTo(0, 0); }}><ShieldCheck size={15} /> Demo organizer</button>}
@@ -207,7 +247,7 @@ function Dinner() {
       <button className="gold-button" onClick={() => setTicketContact(false)}>Back to dinner <ArrowRight size={16}/></button>
     </DialogContent></Dialog>
     {liveBooking?<Dialog open={confirming} onOpenChange={setConfirming}><DialogContent className="confirmation-modal booking-confirmation"><DialogTitle className="modal-title">Confirm your seats.</DialogTitle><DialogDescription>Your selected seats are held until {holdUntil?new Date(holdUntil).toLocaleTimeString('en-UG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'}):'the hold expires'} (Uganda time). They will be assigned to the guests on your verified ticket.</DialogDescription><div className="guest-fields">{selected.map(key=><p key={key}>Table {key.split('-')[0]} · Seat {key.split('-')[1]}</p>)}</div>{liveError&&<p role="alert" className="hybrid-error">{liveError}</p>}<button className="gold-button" disabled={liveBusy} onClick={()=>void confirmLive()}>{liveBusy?'Confirming…':'Confirm reservation'} <Check size={17}/></button></DialogContent></Dialog>:<Dialog open={confirming} onOpenChange={setConfirming}><DialogContent className="confirmation-modal booking-confirmation"><div className="card-icon"><Wine size={25}/></div><DialogTitle className="modal-title">{ticket?.type === 'table' ? 'Reserve your table.' : 'Who’s joining the evening?'}</DialogTitle><DialogDescription>{ticket?.type === 'table' ? 'Enter your group name. Individual guest names are optional for this demo.' : 'A name for every place card. Enter your guests’ names to confirm these seats.'}</DialogDescription><form onSubmit={e => { e.preventDefault(); submit(); }}><div className="guest-fields">{ticket?.type === 'table' && <label>GROUP NAME<input aria-label="Group name" value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="Name of group or table host" required maxLength={80}/></label>}{ticket?.type === 'table' ? <details className="group-names"><summary>Add individual guest names (optional)</summary>{selected.map((key, i) => <label key={key}>GUEST {i+1} · SEAT {key.split('-')[1]}<input aria-label={`Guest ${i+1} name`} placeholder="Full guest name" value={names[key] ?? ''} maxLength={80} onChange={e => setNames(prev => ({ ...prev, [key]: e.target.value }))}/></label>)}</details> : selected.map((key, i) => <label key={key}>GUEST {i+1} · TABLE {key.split('-')[0]}, SEAT {key.split('-')[1]}<input aria-label={`Guest ${i+1} name`} placeholder="Full guest name" value={names[key] ?? ''} required maxLength={80} onChange={e => setNames(prev => ({ ...prev, [key]: e.target.value }))}/></label>)}</div><button className="gold-button" type="submit">{ticket?.type === 'table' ? 'Reserve entire table' : `Reserve my ${selected.length === 1 ? 'seat' : 'seats'}`} <Check size={17}/></button><p className="modal-note"><LockKeyhole size={12}/>Your demo ticket will be redeemed upon confirmation.</p></form></DialogContent></Dialog>}
-    <Dialog open={!!pass} onOpenChange={open => { if (!open) setPass(null); }}><DialogContent className="seat-pass-modal"><div className="celebration-stars" aria-hidden="true">✦ <span>✧</span> ✦</div><div className="eyebrow">YOUR PLACE IS RESERVED</div><DialogTitle className="modal-title">See you at the table.</DialogTitle><DialogDescription>{liveBooking?'Your booking is confirmed. Bring the individual QR admission pass issued by the ticket team and your ID.':'Your demo digital seat pass for the MUCOSA Annual Dinner.'}</DialogDescription><div className="digital-pass"><span className="pass-brand">MUCOSA <b>ANNUAL DINNER</b></span><div className="pass-divider"/>{pass?.map(r => <div key={seatKey(r.table,r.seat)} className="pass-guest"><h3>{r.name}</h3><div><span>TABLE <b>{String(r.table).padStart(2,'0')}</b></span><span>SEAT <b>{String(r.seat).padStart(2,'0')}</b></span><span><CheckCheck size={24}/> RESERVED</span></div></div>)}<div className="pass-divider"/><span className="pass-code">{pass?.[0]?.code}</span><small>Keep this pass. Bring your ticket. Enjoy the evening.</small></div><div className="pass-actions">{!liveBooking&&<button className="gold-button" onClick={downloadPass}><Download size={16}/>Download Pass</button>}<button className="outline-button" onClick={() => window.print()}>Print Pass</button></div></DialogContent></Dialog>
+    <Dialog open={!!pass} onOpenChange={open => { if (!open) setPass(null); }}><DialogContent className="seat-pass-modal"><div className="celebration-stars" aria-hidden="true">✦ <span>✧</span> ✦</div><div className="eyebrow">YOUR PLACE IS RESERVED</div><DialogTitle className="modal-title">See you at the table.</DialogTitle><DialogDescription>{liveBooking?'Your booking is confirmed. Bring your individual QR admission pass and university ID.':'Your demo digital seat pass for the MUCOSA Annual Dinner.'}</DialogDescription><div className="digital-pass"><span className="pass-brand">MUCOSA <b>ANNUAL DINNER</b></span><div className="pass-divider"/>{pass?.map(r => <div key={seatKey(r.table,r.seat)} className="pass-guest"><h3>{r.name}</h3><div><span>TABLE <b>{String(r.table).padStart(2,'0')}</b></span><span>SEAT <b>{String(r.seat).padStart(2,'0')}</b></span><span><CheckCheck size={24}/> RESERVED</span></div></div>)}<div className="pass-divider"/><span className="pass-code">{pass?.[0]?.code}</span><small>Keep this pass. Bring your ticket. Enjoy the evening.</small></div><div className="pass-actions">{liveBooking&&<><p role="status">{mailStatus==='sent'?'Updated ticket email accepted by our mail provider. Check your inbox.':mailStatus==='pending'?'Your seats are secured. The confirmation email is pending.':'Your reservation is secured.'}</p>{mailStatus!=='sent'&&session&&<button className="outline-button" disabled={liveBusy} onClick={()=>void retryConfirmationEmail()}>{liveBusy?'Checking…':'Check / retry confirmation email'}</button>}<button className="outline-button" onClick={addDinnerCalendar}><CalendarDays size={16}/> Add to calendar</button></>}{!liveBooking&&<button className="gold-button" onClick={downloadPass}><Download size={16}/>Download Pass</button>}<button className="outline-button" onClick={() => window.print()}>Print Pass</button></div></DialogContent></Dialog>
   </main>;
 }
 function HighlightScreen({ ready, onEnter, reducedMotion }: { ready: boolean; onEnter: () => void; reducedMotion: boolean }) {
