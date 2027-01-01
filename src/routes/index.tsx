@@ -61,6 +61,7 @@ function Dinner() {
   const [liveBusy,setLiveBusy]=useState(false);
   const [liveError,setLiveError]=useState('');
   const [availabilityError,setAvailabilityError]=useState('');
+  const [availabilityReady,setAvailabilityReady]=useState(!liveBooking);
   const [redeemed, setRedeemed] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -121,8 +122,8 @@ function Dinner() {
   }
   async function refreshAvailability(){
     if(!liveBooking)return;
-    try{const data=await dinnerRequest<{seats:SeatCoordinate[]}>();setReservations(data.seats.map(s=>({...s,name:'Reserved',code:''})));setAvailabilityError('');}
-    catch{setAvailabilityError('Live availability unavailable. Please try again shortly.');}
+    try{const data=await dinnerRequest<{seats:SeatCoordinate[]}>();setReservations(data.seats.map(s=>({...s,name:'Reserved',code:''})));setAvailabilityError('');setAvailabilityReady(true);}
+    catch{setAvailabilityError('Live availability unavailable. Please try again shortly.');setAvailabilityReady(false);}
   }
   useEffect(()=>{if(!liveBooking)return;void refreshAvailability();const timer=setInterval(()=>void refreshAvailability(),10000);return()=>clearInterval(timer);},[]);
   async function requestOtp(reference:string){return (await dinnerRequest<{challenge:string}>({action:'request',reference})).challenge;}
@@ -156,6 +157,7 @@ function Dinner() {
   async function startBooking(){
     if(!liveBooking){setConfirming(true);return;}
     if(liveBusy||!session)return;
+    if(!availabilityReady){setError('Live availability is unavailable. Refresh and try again.');return;}
     setLiveBusy(true);setLiveError('');setError('');
     try{const seats=selected.map(key=>{const [table,seat]=key.split('-').map(Number);return {table,seat};});const result=await dinnerRequest<{expiresAt:string}>({action:'hold',seats},session);setHoldUntil(result.expiresAt);setConfirming(true);}
     catch(e){setError(e instanceof Error?e.message:'Unable to hold seats.');void refreshAvailability();}
@@ -222,10 +224,10 @@ function Dinner() {
 
     </motion.section><motion.section ref={booking} id="booking" key="venue" className="venue" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
       <div className="venue-heading"><div><div className="eyebrow">YOUR EVENING STARTS HERE</div><h1>A seat at the table<span className="text-primary">.</span></h1><p>Find your people. Make yourself at home.</p></div></div>
-      {availabilityError&&<p role="alert" className="hybrid-error">{availabilityError}</p>}
+      {availabilityError&&<div role="alert" className="hybrid-error">{availabilityError} <button type="button" className="hybrid-outline" onClick={()=>void refreshAvailability()}>Retry connection</button></div>}
       {magicToken&&<div className="magic-invite"><ShieldCheck size={28}/><div><h3>Your private invitation</h3><p>Continue securely to your ticket. No verification code needed.</p></div><button type="button" className="gold-button" disabled={liveBusy} onClick={()=>void redeemMagic()}>{liveBusy?'Verifying…':'Continue to my reservation'} <ArrowRight size={16}/></button><button type="button" className="hybrid-outline" disabled={liveBusy} onClick={()=>setMagicToken('')}>Use booking ID instead</button></div>}
-      {magicError&&<p className="hybrid-error" role="alert">{magicError}</p>}
-      {(!magicToken||ticket)&&<HybridSeating live={liveBooking} onRequestOtp={requestOtp} onVerifyOtp={verifyOtp} ticket={ticket} reservations={reservations} selected={selected} error={error} onVerify={verifyCode} onChangeTicket={changeTicket} onPick={pick} onPair={recommendPair} onClear={clearSelection} onClearError={() => setError('')} onContinue={()=>void startBooking()}/>}
+      {magicError&&<p className="hybrid-error" role="alert">{magicError}</p>}{!availabilityReady&&!availabilityError&&<p role="status">Checking live seat availability…</p>}
+      {(!magicToken||ticket)&&availabilityReady&&<HybridSeating live={liveBooking} onRequestOtp={requestOtp} onVerifyOtp={verifyOtp} ticket={ticket} reservations={reservations} selected={selected} error={error} onVerify={verifyCode} onChangeTicket={changeTicket} onPick={pick} onPair={recommendPair} onClear={clearSelection} onClearError={() => setError('')} onContinue={()=>void startBooking()}/>}
       <footer className="event-footer">
         <span>MUCOSA Dinner 2027</span>
         {!liveBooking&&<button className="quiet-button" onClick={() => { setScreen('organizer'); window.scrollTo(0, 0); }}><ShieldCheck size={15} /> Demo organizer</button>}
